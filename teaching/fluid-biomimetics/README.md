@@ -1,0 +1,21 @@
+# 《流体与仿生》前三讲教学与代码复用路线图
+
+三讲共用同一个底层求解模块 [FoilLab.jl](./FoilLab.jl)，所有脚本与 `FoilLab.jl` 位于同一目录下，直接运行即可。
+
+| 讲次 | 主题 | 学生脚本 | 复用了什么 | 课堂核心任务 |
+| :--- | :--- | :--- | :--- | :--- |
+| 第 1 讲 | 机翼升力原理 | [airfoil_lab.jl](./airfoil_lab.jl) | `NACA4` / `CustomFoil` + `StaticMotion(15.0)` | 固定 `Re=1000, α=15°`，手动调 `(m, p, t)` 或自定义轮廓，理解弯度/厚度/层流分离，找高 `Cl/Cd` |
+| 第 2 讲 | 扑翼推力机制 | [flapping_lab.jl](./flapping_lab.jl) | 同一套 `NACA4` 与 `run_sim`，切换 `FlappingMotion` | 调 `St`、`θ0`、`ϕ`，观察“阻力 → 净推力 (`Ct > 0`)”转变及沉浮推进效率 `η` |
+| 第 3 讲 | 优化算法实战 | [optimize_lab.jl](./optimize_lab.jl) | 同一套 `evaluate_airfoil(x)` 黑盒打分接口 | 用随机搜索 / Nelder-Mead（或课堂新学算法）在 `L=24` 下自动搜索最优翼型，再切 `L=32/64` 与第 1 讲人工成绩 PK |
+
+## 流场可视化模式（所有讲次通用）
+`run_sim` / `try_foil` / `try_flapping` 均支持 `viz` 参数：
+- `viz = :live`（默认）：边计算边实时刷新涡量场与翼型轮廓，算完自动保存 `*_summary.png`（流场 + 升阻力/推力曲线）。
+- `viz = :gif`：离线录制动图 `*.gif` 并保存汇总图，适合实时刷新偏慢或放进 PPT 播放。
+- `viz = :snapshots`：只在 4 个关键时刻抓帧拼成 `2×2` 演进静图 `*_snapshots.png`（速度最快，适合写报告）。
+- `viz = :none`：关闭绘图全速计算（第 3 讲优化搜索阶段默认）。
+
+## 文件分发建议
+- **第 1 讲前**：发 [setup_checklist.md](./setup_checklist.md)、[FoilLab.jl](./FoilLab.jl)、[airfoil_lab.jl](./airfoil_lab.jl)。
+- **第 2 讲**：只需增发 [flapping_lab.jl](./flapping_lab.jl)（与 `FoilLab.jl` 放同一文件夹即可）。
+- **第 3 讲**：只需增发 [optimize_lab.jl](./optimize_lab.jl)。

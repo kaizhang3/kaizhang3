@@ -1,0 +1,10 @@
+.DS_Store
+**/.DS_Store
+Published/
+CV/*.aux
+CV/*.bbl
+CV/*.blg
+CV/*.log
+CV/*.out
+CV/*.synctex.gz
+CV/*NSConflict*
