@@ -561,6 +561,124 @@ a:hover {
   font-size: 13.8px;
 }
 
+/* Research page cards & grants */
+.research-card {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.research-card:last-child {
+  border-bottom: none;
+}
+
+.research-thumb {
+  width: 240px;
+  height: 168px;
+  object-fit: cover;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.research-thumb.contain {
+  object-fit: contain;
+  padding: 6px;
+}
+
+.research-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.research-title {
+  font-family: "Georgia", "Songti SC", serif;
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--ink-strong);
+  margin: 0 0 6px 0;
+  line-height: 1.35;
+}
+
+.research-title .cn {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink-muted);
+  margin-left: 8px;
+}
+
+.research-desc {
+  font-size: 14px;
+  color: var(--ink);
+  margin: 0 0 8px 0;
+  text-align: justify;
+  line-height: 1.7;
+}
+
+.research-refs {
+  font-size: 12.8px;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.grant-item {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.grant-item:last-child {
+  border-bottom: none;
+}
+
+.grant-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.grant-agency {
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--ink-strong);
+}
+
+.grant-role {
+  font-size: 12px;
+  color: var(--accent);
+  border: 1px solid #d4dddd;
+  border-radius: 2px;
+  padding: 0 6px;
+  margin-left: 8px;
+  font-weight: 500;
+}
+
+.grant-role.co {
+  color: var(--ink-muted);
+  border-color: var(--border);
+}
+
+.grant-year {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.grant-title {
+  font-size: 13.8px;
+  color: var(--ink);
+  margin: 3px 0 0 0;
+}
+
+.grant-en {
+  font-size: 12.8px;
+  color: var(--ink-muted);
+  margin: 2px 0 0 0;
+}
+
 .code-box {
   position: relative;
   background: #ffffff;
@@ -677,8 +795,8 @@ table.course-table th {
 }
 
 @media (max-width: 680px) {
-  .paper-card { flex-direction: column; gap: 12px; }
-  .paper-thumb { width: 100%; max-width: 340px; height: auto; max-height: 210px; }
+  .paper-card, .research-card { flex-direction: column; gap: 12px; }
+  .paper-thumb, .research-thumb { width: 100%; max-width: 340px; height: auto; max-height: 210px; }
   .hero-wrap { flex-direction: column; text-align: center; }
   .hero-links { justify-content: center; }
 }
