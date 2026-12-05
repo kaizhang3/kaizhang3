@@ -3,16 +3,16 @@
 <head>
   <link rel="Shortcut Icon" href="./sjtulogored.ico" type="image/x-icon" />
   <link rel="Bookmark" href="./sjtulogored.ico" type="image/x-icon" />
-  <title>Teaching — Kai Zhang's Homepage</title>
+  <title>Teaching — Kai Zhang</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Teaching materials and WaterLily.jl lab files by Kai Zhang at Shanghai Jiao Tong University">
+  <meta name="description" content="Courses taught by Kai Zhang at Shanghai Jiao Tong University">
   <meta name="author" content="Kai Zhang" />
   <link rel="stylesheet" href="w3.css">
   <link rel="stylesheet" href="custom.css">
 </head>
 
-<body class="w3-content" style="max-width:1100px">
+<body class="w3-content" style="max-width:1080px">
 
 <!-- Sidebar / Navigation -->
 <nav class="w3-sidebar w3-bar-block w3-collapse w3-top site-sidebar" style="z-index:3;" id="mySidebar">
@@ -21,11 +21,9 @@
     <div class="brand-sub">SJTU &middot; Fluid Mechanics</div>
   </div>
   <div class="nav-list">
-    <a href="index.html#home">Home</a>
-    <a href="index.html#experience">Experience</a>
+    <a href="index.html">Home</a>
     <a href="publications.html">Publications</a>
     <a href="people.html">People</a>
-    <a href="index.html#service">Services</a>
     <a href="teaching.html" class="active">Teaching</a>
   </div>
 </nav>
@@ -42,154 +40,79 @@
 <div class="site-main">
   <div class="w3-hide-large" style="margin-top:64px"></div>
 
-  <!-- Course Materials & Downloads -->
-  <section class="section-block" id="teaching-top">
-    <h2 class="section-title">Teaching &amp; Course Labs <span class="cn">教学与实验代码</span></h2>
-    <h3 style="margin:6px 0 12px 0;font-size:19px;">《工程结构与仿生》&mdash;&mdash; 流体力学与仿生（WaterLily.jl 课堂实验）</h3>
-    <p>
-      本模块前三讲统一基于开源 Julia CFD 求解器 <strong>WaterLily.jl</strong>，共用同一核心代码 <code>FoilLab.jl</code>，依次完成：
-      <strong>第 1 讲（机翼升力原理与翼型调形）</strong> &rarr; <strong>第 2 讲（扑翼推力机制与反卡门涡街）</strong> &rarr; <strong>第 3 讲（优化算法自动寻找最优翼型）</strong>。
+  <section class="section-block">
+    <h2 class="section-title">Teaching <span class="cn">教学课程</span></h2>
+    <p style="margin-top:-10px;color:var(--ink-muted);font-size:14px;">
+      Courses taught at Shanghai Jiao Tong University (上海交通大学船舶海洋与建筑工程学院).
     </p>
 
-    <div class="note-banner">
-      <strong>课前必做：</strong>请务必在第一次课前按下方《课前环境配置清单》装好 Julia 与依赖包并跑通 10 秒验收测试（首次预编译需 2&ndash;5 分钟，请勿留到课堂上安装）。
+    <h3 class="people-group-title">Graduate Courses <span class="cn">研究生课程</span></h3>
+
+    <div class="course-item">
+      <div class="course-header">
+        <div class="course-name">
+          <a href="course_bionics.html">Engineering Structures and Bionics</a>
+          <span class="cn">工程结构与仿生</span>
+        </div>
+        <div class="course-term">Fall 2025 &ndash; Present</div>
+      </div>
+      <p class="course-desc">
+        Biomimetic fluid mechanics, unsteady lift &amp; flapping propulsion, bio-inspired vibration control, and optimization algorithms.
+      </p>
+      <div class="course-link-row">
+        <a href="course_bionics.html">&rarr; 流体力学与仿生：WaterLily.jl 课堂实验代码与课前环境配置清单</a>
+      </div>
     </div>
 
-    <p>
-      <a class="dl-btn" href="teaching/fluid-biomimetics/waterlily_labs.zip" download>&#8681; 一键打包下载全部实验代码 (waterlily_labs.zip)</a>
-    </p>
-
-    <h4 style="margin-top:22px;font-size:16px;font-weight:700;">课程文件列表（单独下载）</h4>
-    <table class="course-table">
-      <thead>
-        <tr>
-          <th style="width:24%">文件</th>
-          <th style="width:20%">对应讲次</th>
-          <th>说明</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><a href="teaching/fluid-biomimetics/FoilLab.jl" download><strong>FoilLab.jl</strong></a></td>
-          <td>三讲共享核心</td>
-          <td>底层翼型生成、精确 SDF、WaterLily 仿真、气动力统计与流场涡量可视化模块（<strong>需与各讲脚本放同一文件夹</strong>）。</td>
-        </tr>
-        <tr>
-          <td><a href="teaching/fluid-biomimetics/airfoil_lab.jl" download><strong>airfoil_lab.jl</strong></a></td>
-          <td>第 1 讲：升力原理</td>
-          <td>固定 <code>Re=1000, aoa=15°</code>，通过 <code>try_foil(m=..., p=..., t=...)</code> 手动调参或自定义翼型寻找最优升阻比。</td>
-        </tr>
-        <tr>
-          <td><a href="teaching/fluid-biomimetics/flapping_lab.jl" download><strong>flapping_lab.jl</strong></a></td>
-          <td>第 2 讲：扑翼推力</td>
-          <td>复用 <code>FoilLab.jl</code>，切换为沉浮+俯仰扑翼，调 <code>St / θ0 / ϕ</code> 观察阻力转推力与反卡门涡街。</td>
-        </tr>
-        <tr>
-          <td><a href="teaching/fluid-biomimetics/optimize_lab.jl" download><strong>optimize_lab.jl</strong></a></td>
-          <td>第 3 讲：优化算法</td>
-          <td>复用 <code>evaluate_airfoil(x)</code> 黑盒接口，用随机搜索 / Nelder-Mead 自动寻优并与第 1 讲人工调参 PK。</td>
-        </tr>
-        <tr>
-          <td><a href="teaching/fluid-biomimetics/setup_checklist.md" download><strong>setup_checklist.md</strong></a></td>
-          <td>课前准备</td>
-          <td>Markdown 原版课前环境配置清单（网页版内容见下方，可直接复制命令）。</td>
-        </tr>
-        <tr>
-          <td><a href="teaching/fluid-biomimetics/README.md" download><strong>README.md</strong></a></td>
-          <td>总览说明</td>
-          <td>三讲代码复用路线图与流场可视化模式速查。</td>
-        </tr>
-      </tbody>
-    </table>
-  </section>
-
-  <!-- Setup Checklist -->
-  <section class="section-block alt" id="setup">
-    <h2 class="section-title">Pre-Class Setup <span class="cn">课前环境配置清单</span></h2>
-    <p style="margin-top:-10px;color:var(--ink-muted);font-size:14px;">适用 Windows / macOS，预计耗时 10&ndash;15 分钟。</p>
-
-    <p><span class="step-badge">第 1 步</span><strong>安装 Julia（推荐 1.10 及以上版本）</strong></p>
-    <ul class="clean-list">
-      <li><strong>Windows</strong>：打开 PowerShell 运行 <code>winget install --id Julialang.Julia -e</code>；或前往 <a href="https://julialang.org/downloads/" target="_blank">julialang.org/downloads</a> 下载 Windows 64-bit 安装器（安装时<strong>勾选 Add Julia to PATH</strong>）。</li>
-      <li><strong>macOS</strong>：官网下载对应芯片（Apple Silicon / Intel）安装包，或终端运行 <code>brew install --cask julia</code>。</li>
-      <li>安装完成后<strong>重新打开</strong>终端 / PowerShell，输入 <code>julia --version</code> 能打印版本号即成功。</li>
-    </ul>
-
-    <p style="margin-top:18px;"><span class="step-badge">第 2 步</span><strong>准备纯英文工作目录并解压实验代码</strong></p>
-    <p>新建一个<strong>不含中文、不含空格</strong>的文件夹（例如 Windows <code>D:\fluid_lab\</code>，macOS <code>~/fluid_lab/</code>），将上方下载的 <code>waterlily_labs.zip</code> 解压进去（确保 <code>FoilLab.jl</code> 与各讲脚本在同一个文件夹内）。</p>
-
-    <p style="margin-top:18px;"><span class="step-badge">第 3 步</span><strong>配置清华镜像源并安装依赖包</strong></p>
-    <p>在终端输入 <code>julia</code> 进入交互环境（看到 <code>julia&gt;</code> 提示符），复制运行以下命令（首次预编译需 2&ndash;5 分钟）：</p>
-    <div class="code-box">
-      <button class="copy-btn" onclick="copyCode(this)">复制</button>
-<pre>ENV["JULIA_PKG_SERVER"] = "https://mirrors.tuna.tsinghua.edu.cn/julia"
-using Pkg
-Pkg.add(["WaterLily", "StaticArrays", "Plots"])</pre>
+    <div class="course-item">
+      <div class="course-header">
+        <div class="course-name">
+          Engineering Vibration and Control
+          <span class="cn">工程结构振动与控制</span>
+        </div>
+        <div class="course-term">Spring 2024, Spring 2025 &ndash; Present</div>
+      </div>
+      <p class="course-desc">
+        Structural dynamics, flow-induced vibrations, passive and active vibration control strategies for civil and offshore structures.
+      </p>
     </div>
 
-    <p style="margin-top:18px;"><span class="step-badge">第 4 步</span><strong>开启多线程与编辑器建议</strong></p>
-    <ul class="clean-list">
-      <li><strong>推荐 VS Code + Julia 插件</strong>：在设置中搜索 <code>julia.NumThreads</code> 改为 <code>auto</code>；在同一个 REPL 里反复调用函数调参，无需重启 Julia，避免二次编译。</li>
-      <li><strong>直接用终端</strong>：进入代码目录后，用 <code>julia -t auto</code> 启动。</li>
-    </ul>
+    <h3 class="people-group-title" style="margin-top:30px;">Undergraduate Courses <span class="cn">本科生课程</span></h3>
 
-    <p style="margin-top:18px;"><span class="step-badge">第 5 步</span><strong>课前 10 秒验收测试（必做）</strong></p>
-    <p>用 <code>julia -t auto</code> 进入 <code>julia&gt;</code>，整段复制运行：</p>
-    <div class="code-box">
-      <button class="copy-btn" onclick="copyCode(this)">复制</button>
-<pre>using WaterLily, StaticArrays
-
-println("Julia: ", VERSION, " | 线程数: ", Threads.nthreads())
-body = AutoBody((x, t) -> √sum(abs2, x .- SA[32f0, 32f0]) - 8f0)
-sim = Simulation((96, 64), (1.0, 0.0), 16; ν=16/1000, body=body)
-sim_step!(sim, 1.0; remeasure=false)
-println("验收成功！total_force = ", WaterLily.total_force(sim))</pre>
-    </div>
-    <p>看到正常打印版本号、线程数和 <code>验收成功！total_force = ...</code> 即完成准备。也可在代码目录继续运行：</p>
-    <div class="code-box">
-      <button class="copy-btn" onclick="copyCode(this)">复制</button>
-<pre>include("airfoil_lab.jl")
-try_foil(m=0.06, p=0.40, t=0.08)                  # 实时显示流场并保存汇总图
-try_foil(m=0.06, p=0.40, t=0.08, viz=:gif)        # 若实时刷新偏慢，改为保存动图
-try_foil(m=0.06, p=0.40, t=0.08, viz=:snapshots)  # 保存 4 时刻 2x2 演进静图（最快）</pre>
+    <div class="course-item">
+      <div class="course-header">
+        <div class="course-name">
+          Offshore Civil Engineering
+          <span class="cn">海洋土木工程</span>
+        </div>
+        <div class="course-term">Fall 2025 &ndash; Present</div>
+      </div>
     </div>
 
-    <h4 style="margin-top:24px;font-size:16px;font-weight:700;">常用参数与常见问题速查</h4>
-    <table class="course-table">
-      <thead>
-        <tr>
-          <th style="width:32%">常见需求 / 报错</th>
-          <th>处理方式</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>调整计算时长 / 网格密度 / 攻角</td>
-          <td>例如 <code>try_foil(m=0.06, p=0.40, t=0.08, L=64, aoa=8.0, t_end=15.0)</code>（<code>L</code> 越大网格越密，默认 <code>32</code>）。</td>
-        </tr>
-        <tr>
-          <td>运行中途取消</td>
-          <td>在 Julia 终端 / REPL 中按 <strong><code>Ctrl + C</code></strong>（macOS 与 Windows 相同）。</td>
-        </tr>
-        <tr>
-          <td>Windows 提示 <code>julia 不是内部或外部命令</code></td>
-          <td>装完后<strong>关闭并重开</strong> PowerShell；若仍无效，重新运行安装器并勾选 <code>Add Julia to PATH</code>。</td>
-        </tr>
-        <tr>
-          <td><code>Pkg.add</code> 下载慢或超时</td>
-          <td>确认先执行了清华源（或换中科大源 <code>https://mirrors.ustc.edu.cn/julia</code>）；如开了代理/VPN 可先关闭重试。</td>
-        </tr>
-        <tr>
-          <td>画图报错（Windows 中文路径）</td>
-          <td>确保代码放在纯英文路径（如 <code>D:\fluid_lab\</code>）；若仍异常可加 <code>viz=:none</code> 先跑数值结果。</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="course-item">
+      <div class="course-header">
+        <div class="course-name">
+          Civil Architecture and Sustainability
+          <span class="cn">土木建筑与可持续发展</span>
+        </div>
+        <div class="course-term">Fall 2024</div>
+      </div>
+    </div>
+
+    <div class="course-item">
+      <div class="course-header">
+        <div class="course-name">
+          Engineering and Sustainability
+          <span class="cn">工程可持续发展</span>
+        </div>
+        <div class="course-term">Spring 2024</div>
+      </div>
+    </div>
   </section>
 
   <footer class="site-footer">
-    <div>&copy; Kai Zhang, Shanghai Jiao Tong University. All rights reserved.</div>
-    <div><a href="index.html">&larr; Back to Homepage</a></div>
+    <div>&copy; Kai Zhang, Shanghai Jiao Tong University.</div>
+    <div><a href="index.html">&larr; Back to Home</a></div>
   </footer>
 </div>
 
@@ -201,14 +124,6 @@ function w3_open() {
 function w3_close() {
   document.getElementById("mySidebar").style.display = "none";
   document.getElementById("myOverlay").style.display = "none";
-}
-function copyCode(btn) {
-  var pre = btn.parentElement.querySelector("pre");
-  navigator.clipboard.writeText(pre.innerText).then(function() {
-    var old = btn.innerText;
-    btn.innerText = "已复制";
-    setTimeout(function() { btn.innerText = old; }, 1400);
-  });
 }
 </script>
 </body>
