@@ -448,6 +448,111 @@ a:hover {
   color: #3a404a;
 }
 
+/* People page cards */
+.pi-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 18px 22px;
+  flex-wrap: wrap;
+}
+
+.pi-card img {
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.people-group-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 24px 0 14px 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.people-group-title:first-of-type {
+  margin-top: 6px;
+}
+
+.people-group-title span.cn {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink-muted);
+  margin-left: 8px;
+}
+
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 18px;
+  margin-bottom: 10px;
+}
+
+.person-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 14px 14px 14px;
+  text-align: center;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.person-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  border-color: rgba(140, 29, 44, 0.35);
+}
+
+.person-photo {
+  width: 136px;
+  height: 158px;
+  object-fit: cover;
+  object-position: center 18%;
+  border-radius: 6px;
+  border: 1px solid #eceae4;
+  background: #f5f4f0;
+  display: block;
+  margin: 0 auto 12px auto;
+}
+
+.person-name-cn {
+  font-size: 16px;
+  font-weight: 700;
+  color: #16181d;
+  line-height: 1.3;
+}
+
+.person-name-en {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.person-meta {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.person-card.alumni .person-meta {
+  color: #4f5662;
+  background: #efede8;
+}
+
 /* Teaching page utilities */
 .code-box {
   position: relative;
