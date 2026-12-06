@@ -476,6 +476,54 @@ a:hover {
   min-width: 240px;
 }
 
+.pi-exp-details {
+  margin-top: 12px;
+}
+
+.pi-exp-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--accent);
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: #ffffff;
+  list-style: none;
+  user-select: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.pi-exp-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pi-exp-details > summary::before {
+  content: "▸";
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+
+.pi-exp-details[open] > summary::before {
+  content: "▾";
+}
+
+.pi-exp-details > summary:hover {
+  border-color: var(--accent);
+  color: var(--accent-hover);
+}
+
+.pi-exp-panel {
+  margin-top: 16px;
+  padding: 18px 20px 6px 20px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #ffffff;
+}
+
 .pi-card img {
   width: 102px;
   height: 102px;
