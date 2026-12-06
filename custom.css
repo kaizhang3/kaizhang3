@@ -93,6 +93,17 @@ a:hover {
   border-left-color: var(--accent);
 }
 
+.site-sidebar .nav-list .nav-cn {
+  font-size: 11.5px;
+  color: #969ba3;
+  font-weight: 400;
+  margin-left: 6px;
+}
+
+.site-sidebar .nav-list a.active .nav-cn {
+  color: #6b8482;
+}
+
 .site-main {
   margin-left: 174px;
 }
@@ -207,15 +218,30 @@ a:hover {
 }
 
 .hero-bio {
-  margin: 22px 0 12px 0;
+  margin: 22px 0 10px 0;
   color: var(--ink);
   text-align: justify;
 }
 
+.hero-bio-cn {
+  margin: 0 0 14px 0;
+  font-size: 14px;
+  color: #555a60;
+  text-align: justify;
+  line-height: 1.78;
+}
+
 .interests-line {
-  font-size: 13.8px;
+  font-size: 13.6px;
   color: var(--ink-muted);
-  margin: 0;
+  margin: 0 0 4px 0;
+}
+
+.sub-heading .cn {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-muted);
+  margin-left: 8px;
 }
 
 .interests-line strong {
@@ -427,6 +453,11 @@ a:hover {
   border-radius: 4px;
   padding: 16px 20px;
   flex-wrap: wrap;
+}
+
+.pi-card > div {
+  flex: 1;
+  min-width: 240px;
 }
 
 .pi-card img {
