@@ -329,6 +329,22 @@ a:hover {
   margin: 6px 0 0 0;
 }
 
+.reviewer-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 8px;
+}
+
+.reviewer-tag {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px 9px;
+  font-size: 12.8px;
+  color: #4f5459;
+}
+
 /* Publications */
 .pub-note {
   font-size: 13.5px;
