@@ -345,7 +345,7 @@ function run_sim(foil::AbstractFoil;
         ω         = flapping_omega(motion, L, U)
         h0_grid   = motion.h0 * L
     else
-        t_end_val = isnothing(t_end) ? 8.0 : Float64(t_end)
+        t_end_val = isnothing(t_end) ? 50.0 : Float64(t_end)
         t_avg_val = isnothing(t_avg) ? 0.5 * t_end_val : Float64(t_avg)
         dt_samp   = 0.2
         ω         = 0.0

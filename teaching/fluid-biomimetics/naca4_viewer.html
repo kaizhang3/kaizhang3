@@ -456,9 +456,7 @@
       hintT.textContent = '翼型最大厚度与弦长之比（位于 0.30c 处）；控制前缘半径与结构刚度。';
     }
 
-    const cmd = (aoa === 0 || aoa === 15)
-      ? `try_foil(m=${m.toFixed(2)}, p=${p.toFixed(2)}, t=${t.toFixed(2)})`
-      : `try_foil(m=${m.toFixed(2)}, p=${p.toFixed(2)}, t=${t.toFixed(2)}, aoa=${aoa.toFixed(1)})`;
+    const cmd = `try_foil(m=${m.toFixed(2)}, p=${p.toFixed(2)}, t=${t.toFixed(2)}, aoa=${aoa.toFixed(1)})`;
     document.getElementById('juliaCmd').textContent = cmd;
 
     const geom = buildGeometry(m, p, t);

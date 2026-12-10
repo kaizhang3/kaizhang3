@@ -159,9 +159,7 @@ println("验收成功！total_force = ", WaterLily.total_force(sim))</pre>
     <div class="code-box">
       <button class="copy-btn" onclick="copyCode(this)">复制</button>
 <pre>include("airfoil_lab.jl")
-try_foil(m=0.06, p=0.40, t=0.08)                  # 实时显示流场并保存汇总图
-try_foil(m=0.06, p=0.40, t=0.08, viz=:gif)        # 若实时刷新偏慢，改为保存动图
-try_foil(m=0.06, p=0.40, t=0.08, viz=:snapshots)  # 保存 4 时刻 2x2 演进静图（最快）</pre>
+try_foil(m=0.06, p=0.80, t=0.08, aoa=10.0)</pre>
     </div>
 
     <h4 style="margin-top:24px;font-size:15.5px;font-weight:600;">常用参数与常见问题速查</h4>
@@ -175,7 +173,7 @@ try_foil(m=0.06, p=0.40, t=0.08, viz=:snapshots)  # 保存 4 时刻 2x2 演进�
       <tbody>
         <tr>
           <td>调整计算时长 / 网格密度 / 攻角</td>
-          <td>例如 <code>try_foil(m=0.06, p=0.40, t=0.08, L=64, aoa=8.0, t_end=15.0)</code>（<code>L</code> 越大网格越密，默认 <code>32</code>）。</td>
+          <td>例如 <code>try_foil(m=0.06, p=0.80, t=0.08, aoa=10.0, L=64, t_end=80.0)</code>（默认 <code>L=32</code>，<code>t_end=50.0</code>）。</td>
         </tr>
         <tr>
           <td>运行中途取消</td>
