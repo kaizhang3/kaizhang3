@@ -119,7 +119,7 @@
 
     <p><span class="step-badge">第 1 步</span><strong>安装 Julia（推荐 1.10 及以上版本）</strong></p>
     <ul class="clean-list">
-      <li><strong>Windows</strong>：打开 PowerShell 运行 <code>winget install --id Julialang.Julia -e</code>；或前往 <a href="https://julialang.org/downloads/" target="_blank">julialang.org/downloads</a> 下载 Windows 64-bit 安装器（安装时<strong>勾选 Add Julia to PATH</strong>）。</li>
+      <li><strong>Windows</strong>：打开 PowerShell 运行 <code>winget install --id Julialang.Julia -e --source winget --interactive</code>（弹出安装向导时<strong>勾选 Add Julia to PATH</strong>）；或前往 <a href="https://julialang.org/downloads/" target="_blank">julialang.org/downloads</a> 下载 Windows 64-bit 安装器。</li>
       <li><strong>macOS</strong>：官网下载对应芯片（Apple Silicon / Intel）安装包，或终端运行 <code>brew install --cask julia</code>。</li>
       <li>安装完成后<strong>重新打开</strong>终端 / PowerShell，输入 <code>julia --version</code> 能打印版本号即成功。</li>
     </ul>
@@ -127,12 +127,13 @@
     <p style="margin-top:18px;"><span class="step-badge">第 2 步</span><strong>准备纯英文工作目录并解压实验代码</strong></p>
     <p>新建一个<strong>不含中文、不含空格</strong>的文件夹（例如 Windows <code>D:\fluid_lab\</code>，macOS <code>~/fluid_lab/</code>），将上方下载的 <code>waterlily_labs.zip</code> 解压进去（确保 <code>FoilLab.jl</code> 与各讲脚本在同一个文件夹内）。</p>
 
-    <p style="margin-top:18px;"><span class="step-badge">第 3 步</span><strong>配置清华镜像源并安装依赖包</strong></p>
-    <p>在终端输入 <code>julia</code> 进入交互环境（看到 <code>julia&gt;</code> 提示符），复制运行以下命令（首次预编译需 2&ndash;5 分钟）：</p>
+    <p style="margin-top:18px;"><span class="step-badge">第 3 步</span><strong>配置国内镜像源（强制 IPv4）并安装依赖包</strong></p>
+    <p>在终端输入 <code>julia</code> 进入交互环境（看到 <code>julia&gt;</code> 提示符），复制运行以下命令（前两行强制通过 IPv4 下载，避免校园网 IPv6 连接超时；首次预编译需 2&ndash;5 分钟）：</p>
     <div class="code-box">
       <button class="copy-btn" onclick="copyCode(this)">复制</button>
-<pre>ENV["JULIA_PKG_SERVER"] = "https://mirrors.tuna.tsinghua.edu.cn/julia"
-using Pkg
+<pre>using Downloads, Pkg
+Downloads.EASY_HOOK[] = (easy, info) -&gt; Downloads.Curl.setopt(easy, Downloads.Curl.CURLOPT_IPRESOLVE, 1)
+ENV["JULIA_PKG_SERVER"] = "https://mirror.nju.edu.cn/julia"
 Pkg.add(["WaterLily", "StaticArrays", "Plots"])</pre>
     </div>
 
@@ -186,7 +187,7 @@ try_foil(m=0.06, p=0.40, t=0.08, viz=:snapshots)  # 保存 4 时刻 2x2 演进�
         </tr>
         <tr>
           <td><code>Pkg.add</code> 下载慢或超时</td>
-          <td>确认先执行了清华源（或换中科大源 <code>https://mirrors.ustc.edu.cn/julia</code>）；如开了代理/VPN 可先关闭重试。</td>
+          <td>确认已先执行强制 IPv4 与南大镜像源（备用源：清华 <code>https://mirrors.tuna.tsinghua.edu.cn/julia</code>、中科大 <code>https://mirrors.ustc.edu.cn/julia</code>）；如开了代理/VPN 可先关闭重试。</td>
         </tr>
         <tr>
           <td>画图报错（Windows 中文路径）</td>

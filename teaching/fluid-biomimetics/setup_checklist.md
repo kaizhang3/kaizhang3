@@ -8,9 +8,9 @@
 ## 1. 安装 Julia（推荐 1.10 及以上版本）
 
 ### Windows
-- **方式 A（推荐，命令行一键安装）**：打开 PowerShell，运行：
+- **方式 A（推荐，命令行交互安装）**：打开 PowerShell，运行（弹出安装向导时**勾选 “Add Julia to PATH”**）：
   ```powershell
-  winget install --id Julialang.Julia -e
+  winget install --id Julialang.Julia -e --source winget --interactive
   ```
 - **方式 B（官网安装器）**：前往 [julialang.org/downloads](https://julialang.org/downloads/) 下载 Windows 64-bit 安装包，安装时**勾选 “Add Julia to PATH”**。
 
@@ -39,16 +39,17 @@ julia --version
 
 ---
 
-## 3. 配置国内镜像并安装依赖包
+## 3. 配置国内镜像（强制 IPv4）并安装依赖包
 
-打开终端 / PowerShell，输入 `julia` 进入交互环境（看到 `julia>` 提示符），**逐行粘贴运行**：
+打开终端 / PowerShell，输入 `julia` 进入交互环境（看到 `julia>` 提示符），**整段复制粘贴运行**（前两行强制通过 IPv4 下载，避免校园网 IPv6 环境下下载失败）：
 
 ```julia
-# 1. 设置清华镜像源（校园网加速；如仍慢可换中科大源 https://mirrors.ustc.edu.cn/julia）
-ENV["JULIA_PKG_SERVER"] = "https://mirrors.tuna.tsinghua.edu.cn/julia"
+# 1. 强制通过 IPv4 下载，并设置南大镜像源（备用：清华 mirrors.tuna.tsinghua.edu.cn/julia 或中科大 mirrors.ustc.edu.cn/julia）
+using Downloads, Pkg
+Downloads.EASY_HOOK[] = (easy, info) -> Downloads.Curl.setopt(easy, Downloads.Curl.CURLOPT_IPRESOLVE, 1)
+ENV["JULIA_PKG_SERVER"] = "https://mirror.nju.edu.cn/julia"
 
 # 2. 安装课程必需包（首次下载与预编译约需 2–5 分钟，请耐心等待）
-using Pkg
 Pkg.add(["WaterLily", "StaticArrays", "Plots"])
 ```
 
@@ -93,7 +94,7 @@ println("验收成功！total_force = ", WaterLily.total_force(sim))
 | 现象 | 解决办法 |
 | :--- | :--- |
 | Windows 提示 `julia 不是内部或外部命令` | 安装完后**关闭并重开** PowerShell；若仍无效，重新运行安装器并勾选 `Add Julia to PATH`。 |
-| `Pkg.add` 卡住 / 下载超时 | 先运行 `ENV["JULIA_PKG_SERVER"] = "https://mirrors.tuna.tsinghua.edu.cn/julia"`；如开了 VPN/系统代理，尝试关闭后再试。 |
+| `Pkg.add` 卡住 / 下载超时 | 确认已运行强制 IPv4 钩子与南大镜像源（也可改用清华/中科大源）；如开了 VPN/系统代理，尝试关闭后再试。 |
 | 第一次运行停在那里 1–3 分钟没输出 | **正常现象**（Julia 首次编译），不要关窗口；同一会话第二次运行只需几秒。 |
 | `Plots` 画图报错（尤其 Windows 中文用户名） | 把脚本移到纯英文路径（如 `D:\fluid_lab\`）；课上作业核心只需数值输出，画图异常不影响交作业。 |
 | 电脑实在装不上 | 提前联系老师/助教，课上可与同学组队共用环境。 |
