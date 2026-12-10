@@ -3,7 +3,7 @@ module FoilLab
 using WaterLily, StaticArrays, LinearAlgebra, Statistics, Plots
 
 export NACA4, CustomFoil, StaticMotion, FlappingMotion,
-       run_sim, evaluate_airfoil
+       SimResult, run_sim, evaluate_airfoil
 
 # ==============================================================================
 # FoilLab.jl —— 《流体与仿生》三讲共享核心模块
@@ -264,7 +264,42 @@ function make_summary_plot(last_flow_plt, ts, cls, cds, is_flapping, t_avg_val)
     return plot(last_flow_plt, pf; layout=(2, 1), size=(760, 620), margin=4Plots.mm)
 end
 
-# ---------- 6. 统一仿真入口 ----------
+# ---------- 6. 仿真结果容器（REPL 中简洁输出，不刷屏打印时间历程数组） ----------
+"""
+    SimResult
+
+单次仿真结果容器：在终端 / REPL 中只简洁输出平均升力、阻力与升阻比（扑翼模式输出推力与效率），
+不刷屏打印每个时刻的气动力数组；若需进一步分析，仍可通过 `r.ts`, `r.cls`, `r.cds`, `r.sim` 访问完整数据。
+"""
+struct SimResult
+    Cl::Float64
+    Cd::Float64
+    Ct::Float64
+    LD::Float64
+    Cp_heave::Float64
+    η_heave::Float64
+    is_flapping::Bool
+    ts::Vector{Float64}
+    cls::Vector{Float64}
+    cds::Vector{Float64}
+    sim::Any
+end
+
+function Base.show(io::IO, r::SimResult)
+    if r.is_flapping
+        print(io, "SimResult(平均推力 Ct = ", round(r.Ct, digits=3),
+              ", 平均升力 Cl = ", round(r.Cl, digits=3),
+              ", 沉浮功率 Cp = ", round(r.Cp_heave, digits=3),
+              ", 推进效率 η = ", round(r.η_heave, digits=3), ")")
+    else
+        print(io, "SimResult(平均升力 Cl = ", round(r.Cl, digits=3),
+              ", 平均阻力 Cd = ", round(r.Cd, digits=3),
+              ", 升阻比 Cl/Cd = ", round(r.LD, digits=3), ")")
+    end
+end
+Base.show(io::IO, ::MIME"text/plain", r::SimResult) = show(io, r)
+
+# ---------- 7. 统一仿真入口 ----------
 """
     run_sim(foil; motion=StaticMotion(15.0), Re=1000.0, L=32,
             t_end=nothing, t_avg=nothing,
@@ -276,7 +311,7 @@ end
   - `:gif`       —— 离线录制动画 `"\$(save_prefix).gif"` 并保存汇总图（慢电脑/插 PPT 推荐）
   - `:snapshots` —— 只在 4 个关键时刻抓帧拼成 2×2 演进图 `"\$(save_prefix)_snapshots.png"`（最快）
   - `:none`      —— 关闭绘图，全速数值计算（第 3 讲优化搜索默认）
-- 返回 NamedTuple：`Cl`, `Cd`, `Ct` (`-Cd`), `LD` (`Cl/Cd`), `Cp_heave`, `η_heave`, `ts`, `cls`, `cds`, `sim`
+- 返回 `SimResult`（终端仅简洁显示平均升力、阻力与升阻比；完整时间序列仍保留在 `r.ts`, `r.cls`, `r.cds`, `r.sim`）
 """
 function run_sim(foil::AbstractFoil;
                  motion::AbstractMotion = StaticMotion(15.0),
@@ -418,9 +453,9 @@ function run_sim(foil::AbstractFoil;
         end
     end
 
-    return (Cl=Cl_mean, Cd=Cd_mean, Ct=Ct_mean, LD=LD_mean,
-            Cp_heave=Cp_mean, η_heave=η_mean,
-            ts=ts, cls=cls, cds=cds, sim=sim)
+    return SimResult(Cl_mean, Cd_mean, Ct_mean, LD_mean,
+                     Cp_mean, η_mean, is_flapping,
+                     ts, cls, cds, sim)
 end
 
 # ---------- 6. 第 3 讲优化算法专用黑盒打分接口 ----------

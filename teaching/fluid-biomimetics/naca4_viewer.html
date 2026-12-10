@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NACA 4 位数翼型交互展示 | 工程结构与仿生</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #1f2937;
+    font-family: "Source Han Serif SC", "Source Han Serif", "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .page {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 28px 22px 48px;
+  }
+  .top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 13.5px;
+  }
+  .top-nav a {
+    color: #9E1B1E;
+    text-decoration: none;
+  }
+  .top-nav a:hover { text-decoration: underline; }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #111827;
+  }
+  .subtitle {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: #6b7280;
+  }
+  .header-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: #fafafa;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    margin-bottom: 14px;
+  }
+  .naca-code-box {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .naca-name {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #9E1B1E;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .digit-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12.5px;
+  }
+  .chip {
+    padding: 2px 9px;
+    border-radius: 99px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #374151;
+  }
+  .chip b { font-family: ui-monospace, monospace; }
+  .chip.cm { border-color: #fca5a5; color: #9E1B1E; }
+  .chip.cp { border-color: #fcd34d; color: #b45309; }
+  .chip.ct { border-color: #93c5fd; color: #1d4ed8; }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #1f2937;
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 12.5px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button:hover { background: #f3f4f6; }
+  button.active {
+    background: #9E1B1E;
+    color: #ffffff;
+    border-color: #9E1B1E;
+  }
+
+  .canvas-card {
+    background: #fafafa;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+  }
+  .toggles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: #4b5563;
+  }
+  .toggle-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+  .toggle-group label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-group input[type="checkbox"] { accent-color: #9E1B1E; }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 680px) {
+    .controls-grid { grid-template-columns: 1fr; }
+  }
+  .ctrl-card {
+    background: #fafafa;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ctrl-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ctrl-label { font-size: 14px; font-weight: 700; color: #111827; }
+  .ctrl-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: #9E1B1E;
+  }
+  .ctrl-hint { font-size: 12.5px; color: #6b7280; }
+  input[type="range"] { width: 100%; accent-color: #9E1B1E; cursor: pointer; }
+  .warn-text { color: #b45309; font-weight: 600; }
+
+  .cmd-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #fafafa;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    margin-bottom: 18px;
+  }
+  .cmd-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13.5px;
+    color: #111827;
+  }
+  .copy-btn {
+    background: #9E1B1E;
+    color: #ffffff;
+    border-color: #9E1B1E;
+    padding: 6px 14px;
+    font-weight: 600;
+  }
+  .copy-btn:hover { background: #7f1518; }
+
+  .formula-box {
+    padding: 14px 18px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-left: 3px solid #9E1B1E;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #374151;
+  }
+  .formula-box h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: #111827;
+  }
+  .formula-box code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    background: #f3f4f6;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top-nav">
+    <span>《工程结构与仿生》 · 流体力学与仿生实验工具</span>
+    <a href="../../course_bionics.html">&larr; 返回课程实验代码页</a>
+  </div>
+
+  <h1>NACA 4 位数翼型交互展示（NACA 4-Digit Airfoil Viewer）</h1>
+  <p class="subtitle">拖动下方滑块实时改变最大弯度 <strong>m</strong>、最大弯度位置 <strong>p</strong> 与最大相对厚度 <strong>t</strong>，观察翼型几何变化，并一键复制 WaterLily.jl 课堂调用命令。</p>
+
+  <div class="header-bar">
+    <div class="naca-code-box">
+      <span class="naca-name" id="nacaName">NACA 6408</span>
+      <div class="digit-chips">
+        <span class="chip cm">第1位 弯度 <b id="chipM">6%</b></span>
+        <span class="chip cp">第2位 位置 <b id="chipP">40%</b></span>
+        <span class="chip ct">第3-4位 厚度 <b id="chipT">08%</b></span>
+      </div>
+    </div>
+    <div class="presets">
+      <button data-m="0.00" data-p="0.40" data-t="0.12">0012 对称</button>
+      <button data-m="0.02" data-p="0.40" data-t="0.12">2412 经典</button>
+      <button data-m="0.04" data-p="0.40" data-t="0.12">4412 高升</button>
+      <button data-m="0.06" data-p="0.40" data-t="0.08" class="active">6408 课堂</button>
+      <button data-m="0.09" data-p="0.50" data-t="0.06">9506 鸟翼</button>
+      <button data-m="0.00" data-p="0.40" data-t="0.24">0024 厚翼</button>
+    </div>
+  </div>
+
+  <div class="canvas-card">
+    <canvas id="foilCanvas" height="320"></canvas>
+    <div class="toggles">
+      <div class="toggle-group">
+        <label><input type="checkbox" id="chkCamber" checked /> 显示中弧线与最大弯度</label>
+        <label><input type="checkbox" id="chkThick" checked /> 显示最大厚度标注</label>
+        <label><input type="checkbox" id="chkGhost" checked /> 叠加 NACA 0012 基准虚线</label>
+      </div>
+      <span id="geomStats" style="font-family: ui-monospace, monospace; font-size: 12px;"></span>
+    </div>
+  </div>
+
+  <div class="controls-grid">
+    <div class="ctrl-card">
+      <div class="ctrl-top">
+        <span class="ctrl-label">最大弯度 m（Max Camber）</span>
+        <span class="ctrl-val" id="valM">0.06 (6.0%)</span>
+      </div>
+      <input type="range" id="slM" min="0.00" max="0.15" step="0.005" value="0.06" />
+      <div class="ctrl-hint">中弧线偏离弦线的最大高度（相对弦长 c）；m = 0 为上下对称翼型。</div>
+    </div>
+
+    <div class="ctrl-card">
+      <div class="ctrl-top">
+        <span class="ctrl-label">最大弯度位置 p（Camber Position）</span>
+        <span class="ctrl-val" id="valP">0.40 (40%)</span>
+      </div>
+      <input type="range" id="slP" min="0.15" max="0.80" step="0.05" value="0.40" />
+      <div class="ctrl-hint">最大弯度点距前缘的相对位置（相对弦长 c）；p 越大后缘下折越明显。</div>
+    </div>
+
+    <div class="ctrl-card">
+      <div class="ctrl-top">
+        <span class="ctrl-label">最大相对厚度 t（Max Thickness）</span>
+        <span class="ctrl-val" id="valT">0.08 (8.0%)</span>
+      </div>
+      <input type="range" id="slT" min="0.02" max="0.30" step="0.01" value="0.08" />
+      <div class="ctrl-hint" id="hintT">翼型最大厚度与弦长之比（位于 0.30c 处）；控制前缘半径与结构刚度。</div>
+    </div>
+
+    <div class="ctrl-card">
+      <div class="ctrl-top">
+        <span class="ctrl-label">演示攻角 α（Angle of Attack）</span>
+        <span class="ctrl-val" id="valA">0°</span>
+      </div>
+      <input type="range" id="slA" min="-10" max="30" step="1" value="0" />
+      <div class="ctrl-hint">绕 1/4 弦长点旋转观察迎流姿态（拖到 15° 即为第 1 讲标准来流攻角）。</div>
+    </div>
+  </div>
+
+  <div class="cmd-bar">
+    <div>
+      <span style="font-size:12.5px; color:#6b7280; margin-right:8px;">WaterLily.jl 课堂调用命令：</span>
+      <span class="cmd-code" id="juliaCmd">try_foil(m=0.06, p=0.40, t=0.08)</span>
+    </div>
+    <button class="copy-btn" id="btnCopy">复制命令</button>
+  </div>
+
+  <div class="formula-box">
+    <h3>几何定义（与课程核心代码 <code>FoilLab.jl</code> 完全一致）</h3>
+    <div>
+      半厚度分布（闭合后缘）：<code>y_t(s) = 5t (0.2969√s − 0.1260s − 0.3516s² + 0.2843s³ − 0.1036s⁴)</code><br />
+      中弧线分段抛物线：<code>s &lt; p</code> 时 <code>y_c(s) = (m/p²)(2ps − s²)</code>；<code>s ≥ p</code> 时 <code>y_c(s) = [m/(1−p)²][(1−2p) + 2ps − s²]</code>；上下表面沿中弧线法向偏移 <code>±y_t(s)</code>。
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('foilCanvas');
+  const slM = document.getElementById('slM');
+  const slP = document.getElementById('slP');
+  const slT = document.getElementById('slT');
+  const slA = document.getElementById('slA');
+  const chkCamber = document.getElementById('chkCamber');
+  const chkThick = document.getElementById('chkThick');
+  const chkGhost = document.getElementById('chkGhost');
+  const presetBtns = Array.from(document.querySelectorAll('.presets button'));
+
+  function evalNACA4(m, p, t, s) {
+    const yt = 5.0 * t * (
+      0.2969 * Math.sqrt(s) - 0.1260 * s - 0.3516 * s * s
+      + 0.2843 * s * s * s - 0.1036 * s * s * s * s
+    );
+    let yc = 0.0, dyc = 0.0;
+    if (m > 1e-9 && p > 0.0 && p < 1.0) {
+      if (s < p) {
+        yc = (m / (p * p)) * (2.0 * p * s - s * s);
+        dyc = (2.0 * m / (p * p)) * (p - s);
+      } else {
+        yc = (m / ((1.0 - p) * (1.0 - p))) * ((1.0 - 2.0 * p) + 2.0 * p * s - s * s);
+        dyc = (2.0 * m / ((1.0 - p) * (1.0 - p))) * (p - s);
+      }
+    }
+    return { yc, dyc, yt };
+  }
+
+  function buildGeometry(m, p, t, nSide = 160) {
+    const upper = [], lower = [], camber = [];
+    for (let k = 0; k <= nSide; k++) {
+      const s = 0.5 * (1.0 - Math.cos(Math.PI * k / nSide));
+      const { yc, dyc, yt } = evalNACA4(m, p, t, s);
+      const th = Math.atan(dyc);
+      upper.push([s - yt * Math.sin(th), yc + yt * Math.cos(th)]);
+      lower.push([s + yt * Math.sin(th), yc - yt * Math.cos(th)]);
+      camber.push([s, yc]);
+    }
+    const poly = upper.concat(lower.slice(1, -1).reverse());
+    let area = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      area += a[0] * b[1] - b[0] * a[1];
+    }
+    area = Math.abs(area) * 0.5;
+    const rLE = 1.1019 * t * t;
+    return { upper, lower, camber, area, rLE };
+  }
+
+  function setupHiDPI(c, cssH) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width));
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(cssH * dpr)) {
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(cssH * dpr);
+    }
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h: cssH };
+  }
+
+  function formatNACA(m, p, t) {
+    const d1 = Math.round(m * 100);
+    const d2 = d1 === 0 ? 0 : Math.round(p * 10);
+    const d34 = String(Math.round(t * 100)).padStart(2, '0');
+    const code = (d1 >= 10) ? `${d1}-${d2}-${d34}` : `${d1}${d2}${d34}`;
+    return { code, d1, d2, d34 };
+  }
+
+  function rotPt(x, y, aoaRad, pivot = 0.25) {
+    const dx = x - pivot, dy = y;
+    const c = Math.cos(aoaRad), s = Math.sin(aoaRad);
+    return [pivot + dx * c + dy * s, -dx * s + dy * c];
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, lw = 1.5, hl = 6.5) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const ang = Math.atan2(dy, dx);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.42), y2 - hl * Math.sin(ang - 0.42));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.42), y2 - hl * Math.sin(ang + 0.42));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function render() {
+    const m = parseFloat(slM.value);
+    const p = parseFloat(slP.value);
+    const t = parseFloat(slT.value);
+    const aoa = parseFloat(slA.value);
+    const aoaRad = aoa * Math.PI / 180;
+
+    const { code, d34 } = formatNACA(m, p, t);
+    document.getElementById('nacaName').textContent = `NACA ${code}`;
+    document.getElementById('chipM').textContent = `${(m * 100).toFixed(1).replace(/\.0$/, '')}%`;
+    document.getElementById('chipP').textContent = m < 1e-6 ? '— (对称)' : `${Math.round(p * 100)}%`;
+    document.getElementById('chipT').textContent = `${d34}%`;
+
+    document.getElementById('valM').textContent = `${m.toFixed(3).replace(/0$/, '')} (${(m * 100).toFixed(1)}%)`;
+    document.getElementById('valP').textContent = m < 1e-6 ? `${p.toFixed(2)} (m=0 无影响)` : `${p.toFixed(2)} (${Math.round(p * 100)}%)`;
+    document.getElementById('valT').textContent = `${t.toFixed(2)} (${Math.round(t * 100)}%)`;
+    document.getElementById('valA').textContent = `${aoa.toFixed(0)}°`;
+
+    const hintT = document.getElementById('hintT');
+    if (t < 0.06) {
+      hintT.innerHTML = '<span class="warn-text">提示：t &lt; 0.06 极薄，在 WaterLily L=32 网格下建议保持 t ≥ 0.06 或加密到 L=64。</span>';
+    } else {
+      hintT.textContent = '翼型最大厚度与弦长之比（位于 0.30c 处）；控制前缘半径与结构刚度。';
+    }
+
+    const cmd = (aoa === 0 || aoa === 15)
+      ? `try_foil(m=${m.toFixed(2)}, p=${p.toFixed(2)}, t=${t.toFixed(2)})`
+      : `try_foil(m=${m.toFixed(2)}, p=${p.toFixed(2)}, t=${t.toFixed(2)}, aoa=${aoa.toFixed(1)})`;
+    document.getElementById('juliaCmd').textContent = cmd;
+
+    const geom = buildGeometry(m, p, t);
+    const ghost = buildGeometry(0.0, 0.4, 0.12);
+    document.getElementById('geomStats').textContent =
+      `截面积 A/c² = ${geom.area.toFixed(4)}  |  前缘半径 r_LE/c = ${geom.rLE.toFixed(4)}`;
+
+    const { ctx, w, h } = setupHiDPI(canvas, 320);
+    ctx.clearRect(0, 0, w, h);
+
+    const scale = Math.min((w - 130) / 1.25, (h - 60) / 0.56);
+    const ox = w * 0.5 - 0.50 * scale;
+    const oy = h * 0.54;
+    const X = x => ox + x * scale;
+    const Y = y => oy - y * scale;
+
+    ctx.save();
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 0.85;
+    for (let gx = -0.2; gx <= 1.21; gx += 0.1) {
+      const px = X(gx);
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+    }
+    for (let gy = -0.4; gy <= 0.41; gy += 0.1) {
+      const py = Y(gy);
+      ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke();
+    }
+    ctx.strokeStyle = '#9ca3af';
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(X(-0.14), Y(0));
+    ctx.lineTo(X(1.14), Y(0));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    if (Math.abs(aoa) > 0.1) {
+      ctx.save();
+      for (const fy of [-0.10, 0.0, 0.10]) {
+        drawArrow(ctx, X(-0.22), Y(fy), X(-0.08), Y(fy), '#2563eb', 1.7, 6.5);
+      }
+      ctx.fillStyle = '#2563eb';
+      ctx.font = '600 12px "Source Han Serif SC", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`来流 U∞ (α=${aoa}°)`, X(-0.15), Y(0.14));
+      ctx.restore();
+    }
+
+    if (chkGhost.checked) {
+      ctx.save();
+      ctx.beginPath();
+      ghost.upper.forEach(([x, y], i) => {
+        const [rx, ry] = rotPt(x, y, aoaRad);
+        i === 0 ? ctx.moveTo(X(rx), Y(ry)) : ctx.lineTo(X(rx), Y(ry));
+      });
+      for (let i = ghost.lower.length - 1; i >= 0; i--) {
+        const [rx, ry] = rotPt(ghost.lower[i][0], ghost.lower[i][1], aoaRad);
+        ctx.lineTo(X(rx), Y(ry));
+      }
+      ctx.closePath();
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    geom.upper.forEach(([x, y], i) => {
+      const [rx, ry] = rotPt(x, y, aoaRad);
+      i === 0 ? ctx.moveTo(X(rx), Y(ry)) : ctx.lineTo(X(rx), Y(ry));
+    });
+    for (let i = geom.lower.length - 1; i >= 0; i--) {
+      const [rx, ry] = rotPt(geom.lower[i][0], geom.lower[i][1], aoaRad);
+      ctx.lineTo(X(rx), Y(ry));
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(158, 27, 30, 0.11)';
+    ctx.fill();
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 2.3;
+    ctx.stroke();
+    ctx.restore();
+
+    const [leX, leY] = rotPt(0, 0, aoaRad);
+    const [teX, teY] = rotPt(1, 0, aoaRad);
+    ctx.save();
+    ctx.strokeStyle = '#6b7280';
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([6, 3]);
+    ctx.beginPath();
+    ctx.moveTo(X(leX), Y(leY));
+    ctx.lineTo(X(teX), Y(teY));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    if (chkCamber.checked) {
+      ctx.save();
+      ctx.beginPath();
+      geom.camber.forEach(([x, y], i) => {
+        const [rx, ry] = rotPt(x, y, aoaRad);
+        i === 0 ? ctx.moveTo(X(rx), Y(ry)) : ctx.lineTo(X(rx), Y(ry));
+      });
+      ctx.strokeStyle = '#9E1B1E';
+      ctx.lineWidth = 1.9;
+      ctx.setLineDash([5, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (m > 0.002) {
+        const [pBaseX, pBaseY] = rotPt(p, 0, aoaRad);
+        const [pTopX, pTopY] = rotPt(p, m, aoaRad);
+        drawArrow(ctx, X(pBaseX), Y(pBaseY), X(pTopX), Y(pTopY), '#9E1B1E', 1.6, 5.5);
+        ctx.fillStyle = '#9E1B1E';
+        ctx.beginPath();
+        ctx.arc(X(pTopX), Y(pTopY), 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '600 12px "Source Han Serif SC", serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`最大弯度 m=${(m*100).toFixed(1)}% (x/c=${p.toFixed(2)})`, X(pTopX) + 8, Y(pTopY) - 6);
+      }
+      ctx.restore();
+    }
+
+    if (chkThick.checked) {
+      const sT = 0.30;
+      const { yc, dyc, yt } = evalNACA4(m, p, t, sT);
+      const th = Math.atan(dyc);
+      const [ux, uy] = rotPt(sT - yt * Math.sin(th), yc + yt * Math.cos(th), aoaRad);
+      const [lx, ly] = rotPt(sT + yt * Math.sin(th), yc - yt * Math.cos(th), aoaRad);
+      drawArrow(ctx, X(lx), Y(ly), X(ux), Y(uy), '#1d4ed8', 1.7, 5.5);
+      drawArrow(ctx, X(ux), Y(uy), X(lx), Y(ly), '#1d4ed8', 1.7, 5.5);
+      ctx.save();
+      ctx.fillStyle = '#1d4ed8';
+      ctx.font = '600 12px "Source Han Serif SC", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`最大厚度 t=${(t*100).toFixed(0)}%`, X(lx), Y(ly) + 18);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.fillStyle = '#6b7280';
+    ctx.font = '12px "Source Han Serif SC", serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('前缘 (0,0)', X(leX) - 7, Y(leY) + 4);
+    ctx.textAlign = 'left';
+    ctx.fillText('后缘 (1,0)', X(teX) + 7, Y(teY) + 4);
+    ctx.restore();
+  }
+
+  function clearPresetActive() {
+    presetBtns.forEach(b => b.classList.remove('active'));
+  }
+
+  [slM, slP, slT, slA].forEach(el => {
+    el.addEventListener('input', () => {
+      if (el !== slA) clearPresetActive();
+      render();
+    });
+  });
+  [chkCamber, chkThick, chkGhost].forEach(el => el.addEventListener('change', render));
+
+  presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      slM.value = btn.dataset.m;
+      slP.value = btn.dataset.p;
+      slT.value = btn.dataset.t;
+      clearPresetActive();
+      btn.classList.add('active');
+      render();
+    });
+  });
+
+  document.getElementById('btnCopy').addEventListener('click', () => {
+    const txt = document.getElementById('juliaCmd').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+    const b = document.getElementById('btnCopy');
+    b.textContent = '已复制 ✓';
+    setTimeout(() => { b.textContent = '复制命令'; }, 1400);
+  });
+
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+</body>
+</html>

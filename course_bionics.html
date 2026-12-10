@@ -58,8 +58,9 @@
       <strong>课前必做：</strong>请务必在第一次课前按下方《课前环境配置清单》装好 Julia 与依赖包并跑通 10 秒验收测试（首次预编译需 2&ndash;5 分钟，请勿留到课堂上安装）。
     </div>
 
-    <p>
+    <p style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
       <a class="dl-btn" href="teaching/fluid-biomimetics/waterlily_labs.zip" download>&#8681; 一键打包下载全部实验代码 (waterlily_labs.zip)</a>
+      <a class="dl-btn" href="teaching/fluid-biomimetics/naca4_viewer.html" target="_blank">&#9881; NACA 4 位数翼型在线交互展示 (m / p / t)</a>
     </p>
 
     <h4 style="margin-top:22px;font-size:15.5px;font-weight:600;">课程文件列表（单独下载）</h4>
@@ -81,6 +82,11 @@
           <td><a href="teaching/fluid-biomimetics/airfoil_lab.jl" download><strong>airfoil_lab.jl</strong></a></td>
           <td>第 1 讲：升力原理</td>
           <td>固定 <code>Re=1000, aoa=15°</code>，通过 <code>try_foil(m=..., p=..., t=...)</code> 手动调参或自定义翼型寻找最优升阻比。</td>
+        </tr>
+        <tr>
+          <td><a href="teaching/fluid-biomimetics/naca4_viewer.html" target="_blank"><strong>NACA 翼型在线展示</strong></a></td>
+          <td>第 1 讲：翼型几何</td>
+          <td>在线拖动 <code>m / p / t / α</code> 实时观察 NACA 4 位数翼型形状变化，并一键复制 <code>try_foil(...)</code> 课堂命令。</td>
         </tr>
         <tr>
           <td><a href="teaching/fluid-biomimetics/flapping_lab.jl" download><strong>flapping_lab.jl</strong></a></td>
