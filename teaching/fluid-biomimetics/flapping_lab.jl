@@ -63,21 +63,27 @@ function sweep_st(St_list=[0.10, 0.25, 0.40, 0.55];
     ϕ_val  = isnothing(phi)    ? Float64(ϕ_deg)  : Float64(phi)
     foil   = NACA4(0.0, 0.4, 0.12)
 
-    println("St\tCt(推力)\tCl(升力)\tCp(功率)\tη(效率)")
+    println("St\tCt(推力)\tCl(升力)\tCp(功率)\tη(效率)\t尾流类型")
     plts = Plots.Plot[]
     for St in St_list
         motion = FlappingMotion(St=St, h0=h0, θ0_deg=θ0_val, ϕ_deg=ϕ_val)
         r = run_sim(foil; motion=motion, Re=Re, L=L, viz=:none, verbose=false)
-        println("$(round(St, digits=2))\t$(round(r.Ct, digits=3))\t\t$(round(r.Cl, digits=3))\t\t$(round(r.Cp_heave, digits=3))\t\t$(round(r.η_heave, digits=3))")
-        title_str = "St = $(round(St, digits=2)) | Ct = $(round(r.Ct, digits=2)), Cl = $(round(r.Cl, digits=2)), eta = $(round(r.η_heave, digits=2))"
-        push!(plts, plot_vorticity_snapshot(r.sim, foil, motion, title_str; show_cbar=true))
+        wake_tag = r.Ct > 0.02 ? "射流(推力)" : (r.Ct < -0.02 ? "尾流(阻力)" : "临界中性")
+        println("$(round(St, digits=2))\t$(round(r.Ct, digits=3))\t\t$(round(r.Cl, digits=3))\t\t$(round(r.Cp_heave, digits=3))\t\t$(round(r.η_heave, digits=3))\t$(wake_tag)")
+        t1 = "St=$(round(St, digits=2)) Vorticity | Ct=$(round(r.Ct, digits=2)), eta=$(round(r.η_heave, digits=2))"
+        t2 = "Mean (ū-U)/U [blue: wake, red: jet]"
+        p1 = plot_vorticity_snapshot(r.sim, foil, motion, t1; show_cbar=true)
+        p2 = plot_mean_velocity(r, motion, t2; x_probe=5.5, show_cbar=true)
+        p3 = plot_wake_profile(r, motion; x_probe=5.5)
+        push!(plts, p1, p2, p3)
     end
 
-    n = length(plts)
-    fig = plot(plts...; layout=(n, 1), size=(860, max(320, 230 * n)), margin=3Plots.mm)
+    n = length(St_list)
+    lay = grid(n, 3, widths=[0.39, 0.39, 0.22])
+    fig = plot(plts...; layout=lay, size=(1360, max(320, 250 * n)), margin=3Plots.mm)
     savefig(fig, save_path)
     show_plot && display(fig)
-    println("已保存多 St 尾流流场对比图: $(abspath(save_path))")
+    println("已保存多 St 瞬时涡量 + 时均流场 + 速度剖面对比图: $(abspath(save_path))")
     return nothing
 end
 

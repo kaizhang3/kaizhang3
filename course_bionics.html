@@ -168,13 +168,13 @@ try_foil(m=0.06, p=0.80, t=0.08, aoa=10.0)</pre>
       <button class="copy-btn" onclick="copyCode(this)">复制</button>
 <pre>include("flapping_lab.jl")
 
-# 1. 单工况逐个测试不同 St（实时显示涡量场，并按 St 自动保存 *_summary.png，互不覆盖）
-try_flapping(St=0.10)   # 低 St：阻力型尾流（Ct &lt; 0）
-try_flapping(St=0.25)   # 中 St：反卡门涡街，阻力转推力、推进效率峰值
-try_flapping(St=0.40)   # 较高 St：紧凑反卡门涡街，推力显著增强
-try_flapping(St=0.55)   # 高 St：强烈前缘分离与致密涡街，推力极高但效率回落
+# 1. 单工况逐个测试不同 St（实时显示涡量场，算完自动保存含“瞬时涡量 + 时均流场 + 速度剖面 + 推力曲线”的 *_summary.png）
+try_flapping(St=0.10)   # 低 St：阻力型尾流（Ct &lt; 0，时均速度亏损）
+try_flapping(St=0.25)   # 中 St：反卡门涡街，阻力转推力、推进效率峰值（时均射流）
+try_flapping(St=0.40)   # 较高 St：紧凑反卡门涡街，高速推力射流
+try_flapping(St=0.55)   # 高 St：强烈前缘分离与致密涡街，强射流偏折但效率回落
 
-# 2. 一键批量扫描多个 St，打印指标表并自动拼出多 St 尾流流场对比图 (flap_St_compare.png)
+# 2. 一键批量扫描多个 St，打印指标表并自动拼出“瞬时涡量 + 时均流场 + 尾流速度剖面”三列对比图 (flap_St_compare.png)
 sweep_st([0.10, 0.25, 0.40, 0.55])</pre>
     </div>
     <p style="margin-top:8px;font-size:13.5px;color:var(--ink-muted);">
@@ -192,17 +192,17 @@ sweep_st([0.10, 0.25, 0.40, 0.55])</pre>
         <tr>
           <td><code>St ≈ 0.10</code></td>
           <td>净阻力（<code>Ct &lt; 0</code>）</td>
-          <td>尾流呈温和起伏的<strong>卡门涡街型</strong>剪切层（蓝负涡偏上、红正涡偏下），尾流速度亏损。</td>
+          <td>瞬时为<strong>卡门涡街型</strong>尾流；时均流场呈<strong>蓝色减速尾流</strong>（<code>ū/U &lt; 1</code>），速度剖面向左凹陷。</td>
         </tr>
         <tr>
           <td><code>St ≈ 0.20–0.35</code></td>
           <td>净推力（<code>Ct &gt; 0</code>），效率 <code>η</code> 达峰值</td>
-          <td>涡排反转形成清晰的<strong>反卡门涡街</strong>（红正涡在上、蓝负涡在下），诱导产生向后喷射的推力射流——对应自然界鸟类与鱼类巡航高效区间。</td>
+          <td>涡排反转为<strong>反卡门涡街</strong>；时均流场变为<strong>红色推力射流</strong>（<code>ū/U &gt; 1</code>），速度剖面向右凸出——对应自然界高效巡航区间。</td>
         </tr>
         <tr>
           <td><code>St ≥ 0.45</code></td>
           <td>推力剧增但耗功陡升，<code>η</code> 回落</td>
-          <td>前缘出现强烈分离涡（LEV），尾涡间距极密，强射流易出现非对称偏折。</td>
+          <td>前缘出现强烈分离涡（LEV），高速红色射流峰值可达 <code>ū/U &gt; 2</code>，且强射流易发生非对称偏折。</td>
         </tr>
       </tbody>
     </table>

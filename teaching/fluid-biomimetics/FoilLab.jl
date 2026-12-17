@@ -3,7 +3,8 @@ module FoilLab
 using WaterLily, StaticArrays, LinearAlgebra, Statistics, Plots
 
 export NACA4, CustomFoil, StaticMotion, FlappingMotion,
-       SimResult, run_sim, evaluate_airfoil, plot_vorticity_snapshot
+       SimResult, run_sim, evaluate_airfoil,
+       plot_vorticity_snapshot, plot_mean_velocity, plot_wake_profile
 
 # ==============================================================================
 # FoilLab.jl —— 《流体与仿生》三讲共享核心模块
@@ -268,21 +269,96 @@ function plot_vorticity_snapshot(sim, foil::AbstractFoil, motion::AbstractMotion
                                clims=clims, show_cbar=show_cbar)
 end
 
-function make_summary_plot(last_flow_plt, ts, cls, cds, is_flapping, t_avg_val)
+function make_mean_velocity_plot(u_mean, xs, ys, title_str;
+                                 x_probe=5.5, clims=(-0.5, 0.5), show_cbar=true)
+    du = u_mean .- 1.0
+    p = heatmap(xs, ys, transpose(clamp.(du, clims[1], clims[2]));
+                c=:bwr, clims=clims, aspect_ratio=:equal,
+                xlims=(first(xs), last(xs)), ylims=(first(ys), last(ys)),
+                xlabel="x / L", ylabel="y / L", title=title_str,
+                colorbar=show_cbar, colorbar_title=show_cbar ? "(ū - U)/U" : "",
+                framestyle=:box, titlefontsize=9, guidefontsize=8)
+    if x_probe >= first(xs) && x_probe <= last(xs)
+        vline!(p, [x_probe]; lw=1.2, ls=:dash, color=:black, label="")
+    end
+    return p
+end
+
+function make_wake_profile_plot(u_mean, xs, ys; x_probe=5.5, title_str="")
+    ix = argmin(abs.(xs .- x_probe))
+    prof = vec(u_mean[ix, :])
+    ttl = isempty(title_str) ? "Wake profile @ x/L=$(round(xs[ix], digits=1))" : title_str
+    umin = min(0.55, minimum(prof) - 0.08)
+    umax = max(1.45, maximum(prof) + 0.08)
+    p = plot(prof, ys; lw=2.2, color=:black, label="",
+             xlims=(umin, umax), ylims=(first(ys), last(ys)),
+             xlabel="ū / U", ylabel="y / L", title=ttl,
+             framestyle=:box, titlefontsize=9, guidefontsize=8)
+    vline!(p, [1.0]; lw=1.1, ls=:dash, color=:gray40, label="")
+    # 用水平多边形填色，精确区分“左侧蓝色尾流亏损 (<1)”与“右侧红色射流加速 (>1)”
+    sh_wake = Shape(vcat(min.(prof, 1.0), fill(1.0, length(ys))), vcat(ys, reverse(ys)))
+    sh_jet  = Shape(vcat(max.(prof, 1.0), fill(1.0, length(ys))), vcat(ys, reverse(ys)))
+    plot!(p, sh_wake; fillalpha=0.28, fillcolor=:royalblue, linealpha=0, label="")
+    plot!(p, sh_jet;  fillalpha=0.28, fillcolor=:crimson,   linealpha=0, label="")
+    plot!(p, prof, ys; lw=2.0, color=:black, label="")
+    return p
+end
+
+"""
+    plot_mean_velocity(r::SimResult, motion::AbstractMotion, title_str; x_probe=5.5, clims=(-0.5, 0.5), show_cbar=true)
+
+绘制时均流向速度超额/亏损场 `(ū - U)/U`（蓝色为尾流减速区，红色为推力射流加速区）。
+"""
+function plot_mean_velocity(r, motion::AbstractMotion, title_str;
+                            x_probe=5.5, clims=(-0.5, 0.5), show_cbar=true)
+    L = Int(round(r.sim.L))
+    nx, ny = domain_dims(L, motion)
+    xs = ((1:nx) .- 0.5) ./ L
+    ys = ((1:ny) .- 0.5) ./ L
+    return make_mean_velocity_plot(r.u_mean, xs, ys, title_str;
+                                   x_probe=x_probe, clims=clims, show_cbar=show_cbar)
+end
+
+"""
+    plot_wake_profile(r::SimResult, motion::AbstractMotion; x_probe=5.5, title_str="")
+
+绘制下游 `x/L = x_probe` 处的时均流向速度剖面 `ū(y)/U`，直观区分尾流（<1 蓝）与射流（>1 红）。
+"""
+function plot_wake_profile(r, motion::AbstractMotion; x_probe=5.5, title_str="")
+    L = Int(round(r.sim.L))
+    nx, ny = domain_dims(L, motion)
+    xs = ((1:nx) .- 0.5) ./ L
+    ys = ((1:ny) .- 0.5) ./ L
+    return make_wake_profile_plot(r.u_mean, xs, ys; x_probe=x_probe, title_str=title_str)
+end
+
+function make_summary_plot(last_flow_plt, ts, cls, cds, is_flapping, t_avg_val;
+                           u_mean=nothing, xs=nothing, ys=nothing)
     if is_flapping
         pf = plot(ts, -cds; lw=1.8, label="Ct = -Cd", color=:crimson,
                   xlabel="t* = tU/L", ylabel="Force coeff.", title="Thrust & Lift History",
-                  titlefontsize=10, guidefontsize=9, legend=:topright)
+                  titlefontsize=9, guidefontsize=8, legend=:topright)
         plot!(pf, ts, cls; lw=1.4, ls=:dash, label="Cl", color=:royalblue)
         hline!(pf, [0.0]; lw=0.8, ls=:dot, color=:gray, label="")
+        vline!(pf, [t_avg_val]; lw=1.0, ls=:dot, color=:black, label="avg start")
+        if !isnothing(u_mean) && !isnothing(xs) && !isnothing(ys)
+            x_probe = min(5.5, last(xs) - 1.0)
+            pm = make_mean_velocity_plot(u_mean, xs, ys,
+                                         "Time-averaged (ū - U)/U  [blue: wake, red: jet]";
+                                         x_probe=x_probe)
+            pp = make_wake_profile_plot(u_mean, xs, ys; x_probe=x_probe)
+            lay = @layout [a; b{0.68w} c; d]
+            return plot(last_flow_plt, pm, pp, pf; layout=lay, size=(860, 860), margin=4Plots.mm)
+        end
+        return plot(last_flow_plt, pf; layout=(2, 1), size=(760, 620), margin=4Plots.mm)
     else
         pf = plot(ts, cls; lw=1.8, label="Cl", color=:royalblue,
                   xlabel="t* = tU/L", ylabel="Force coeff.", title="Lift & Drag History",
                   titlefontsize=10, guidefontsize=9, legend=:topright)
         plot!(pf, ts, cds; lw=1.6, label="Cd", color=:darkorange)
+        vline!(pf, [t_avg_val]; lw=1.0, ls=:dot, color=:black, label="avg start")
+        return plot(last_flow_plt, pf; layout=(2, 1), size=(760, 620), margin=4Plots.mm)
     end
-    vline!(pf, [t_avg_val]; lw=1.0, ls=:dot, color=:black, label="avg start")
-    return plot(last_flow_plt, pf; layout=(2, 1), size=(760, 620), margin=4Plots.mm)
 end
 
 # ---------- 6. 仿真结果容器（REPL 中简洁输出，不刷屏打印时间历程数组） ----------
@@ -303,6 +379,7 @@ struct SimResult
     ts::Vector{Float64}
     cls::Vector{Float64}
     cds::Vector{Float64}
+    u_mean::Matrix{Float64}
     sim::Any
 end
 
@@ -360,8 +437,10 @@ function run_sim(foil::AbstractFoil;
     is_flapping = motion isa FlappingMotion
     if is_flapping
         T_cyc = motion.h0 > 0 ? (2 * motion.h0 / max(motion.St, 1e-3)) : (1.0 / max(motion.St, 1e-3))
-        t_end_val = isnothing(t_end) ? max(16.0, 5.0 * T_cyc) : Float64(t_end)
-        t_avg_val = isnothing(t_avg) ? 0.5 * t_end_val : Float64(t_avg)
+        n_cyc_total = max(5, ceil(Int, 16.0 / T_cyc))
+        n_cyc_avg   = max(2, n_cyc_total ÷ 2)
+        t_end_val = isnothing(t_end) ? n_cyc_total * T_cyc : Float64(t_end)
+        t_avg_val = isnothing(t_avg) ? max(0.0, t_end_val - n_cyc_avg * T_cyc) : Float64(t_avg)
         dt_samp   = T_cyc / 20.0
         ω         = flapping_omega(motion, L, U)
         h0_grid   = motion.h0 * L
@@ -377,6 +456,8 @@ function run_sim(foil::AbstractFoil;
     cds  = Float64[]
     cls  = Float64[]
     cps  = Float64[]
+    u_sum = zeros(Float64, nx, ny)
+    n_u_avg = 0
 
     t_grid_steps = collect(dt_samp:dt_samp:t_end_val)
     n_steps = length(t_grid_steps)
@@ -409,6 +490,11 @@ function run_sim(foil::AbstractFoil;
         push!(cds, cd)
         push!(cls, cl)
 
+        if t_star >= t_avg_val - 1e-9
+            u_sum .+= Array(sim.flow.u)[2:end-1, 2:end-1, 1] ./ U
+            n_u_avg += 1
+        end
+
         t_raw = WaterLily.sim_time(sim) * L / U
         if is_flapping
             y_dot = h0_grid * ω * cos(ω * t_raw)
@@ -438,18 +524,20 @@ function run_sim(foil::AbstractFoil;
         end
     end
 
-    mask = ts .>= t_avg_val
+    mask = ts .>= t_avg_val - 1e-9
     Cd_mean = mean(cds[mask])
     Cl_mean = mean(cls[mask])
     Ct_mean = -Cd_mean
     LD_mean = Cl_mean / max(Cd_mean, 1e-6)
+    u_mean  = n_u_avg > 0 ? (u_sum ./ n_u_avg) : (Array(sim.flow.u)[2:end-1, 2:end-1, 1] ./ U)
 
     Cp_mean = is_flapping ? mean(cps[mask]) : NaN
     η_mean  = (is_flapping && Ct_mean > 0 && Cp_mean > 1e-6) ? (Ct_mean / Cp_mean) : NaN
 
     if viz != :none && !isnothing(last_flow_plt)
         summary_path = "$(save_prefix)_summary.png"
-        summary_plt = make_summary_plot(last_flow_plt, ts, cls, cds, is_flapping, t_avg_val)
+        summary_plt = make_summary_plot(last_flow_plt, ts, cls, cds, is_flapping, t_avg_val;
+                                        u_mean=u_mean, xs=xs, ys=ys)
         savefig(summary_plt, summary_path)
         if viz == :gif
             gif_path = "$(save_prefix).gif"
@@ -476,7 +564,7 @@ function run_sim(foil::AbstractFoil;
 
     return SimResult(Cl_mean, Cd_mean, Ct_mean, LD_mean,
                      Cp_mean, η_mean, is_flapping,
-                     ts, cls, cds, sim)
+                     ts, cls, cds, u_mean, sim)
 end
 
 # ---------- 6. 第 3 讲优化算法专用黑盒打分接口 ----------
