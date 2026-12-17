@@ -3,7 +3,7 @@ module FoilLab
 using WaterLily, StaticArrays, LinearAlgebra, Statistics, Plots
 
 export NACA4, CustomFoil, StaticMotion, FlappingMotion,
-       SimResult, run_sim, evaluate_airfoil
+       SimResult, run_sim, evaluate_airfoil, plot_vorticity_snapshot
 
 # ==============================================================================
 # FoilLab.jl —— 《流体与仿生》三讲共享核心模块
@@ -191,7 +191,7 @@ end
 
 # 自动将计算域取整到 32 的倍数，保证 WaterLily 多重网格效率
 domain_dims(L::Int, m::StaticMotion)   = (cld(6 * L, 32) * 32, cld(4 * L, 32) * 32)
-domain_dims(L::Int, m::FlappingMotion) = (cld(6 * L, 32) * 32, cld(max(4 * L, round(Int, (3.0 + 3.0 * m.h0) * L)), 32) * 32)
+domain_dims(L::Int, m::FlappingMotion) = (cld(8 * L, 32) * 32, cld(max(4 * L, round(Int, (3.0 + 3.0 * m.h0) * L)), 32) * 32)
 
 # ---------- 5. 流场可视化工具（涡量场 + 翼型实时轮廓 + 升阻力曲线） ----------
 function body_world_polygon(pts::SVector{N,SVector{2,Float32}},
@@ -245,6 +245,27 @@ function make_vorticity_plot(ω, xs, ys, foil_shape, title_str;
                 framestyle=:box, titlefontsize=10, guidefontsize=9)
     plot!(p, foil_shape; fillcolor=:gray20, linecolor=:black, linewidth=1.2, label="")
     return p
+end
+
+"""
+    plot_vorticity_snapshot(sim, foil, motion, title_str; clims=(-8.0, 8.0), show_cbar=true)
+
+从已运行完的 `sim`（如 `res.sim`）直接绘制当前时刻的涡量场与翼型轮廓图，方便批量对比多个工况。
+"""
+function plot_vorticity_snapshot(sim, foil::AbstractFoil, motion::AbstractMotion, title_str;
+                                 clims=(-8.0, 8.0), show_cbar=true)
+    L = Int(round(sim.L))
+    U = Float64(sim.U)
+    nx, ny = domain_dims(L, motion)
+    center = (Float32(1.8L), Float32(ny / 2))
+    xs = ((1:nx) .- 0.5) ./ L
+    ys = ((1:ny) .- 0.5) ./ L
+    pts, _ = build_polygon(foil, L; pivot=motion.pivot)
+    t_raw = WaterLily.sim_time(sim) * L / U
+    ω_field = compute_vorticity(sim)
+    foil_sh = body_world_polygon(pts, motion, L, U, center, t_raw)
+    return make_vorticity_plot(ω_field, xs, ys, foil_sh, title_str;
+                               clims=clims, show_cbar=show_cbar)
 end
 
 function make_summary_plot(last_flow_plt, ts, cls, cds, is_flapping, t_avg_val)
@@ -339,8 +360,8 @@ function run_sim(foil::AbstractFoil;
     is_flapping = motion isa FlappingMotion
     if is_flapping
         T_cyc = motion.h0 > 0 ? (2 * motion.h0 / max(motion.St, 1e-3)) : (1.0 / max(motion.St, 1e-3))
-        t_end_val = isnothing(t_end) ? 4.0 * T_cyc : Float64(t_end)
-        t_avg_val = isnothing(t_avg) ? 2.0 * T_cyc : Float64(t_avg)
+        t_end_val = isnothing(t_end) ? max(16.0, 5.0 * T_cyc) : Float64(t_end)
+        t_avg_val = isnothing(t_avg) ? 0.5 * t_end_val : Float64(t_avg)
         dt_samp   = T_cyc / 20.0
         ω         = flapping_omega(motion, L, U)
         h0_grid   = motion.h0 * L

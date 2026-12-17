@@ -91,7 +91,7 @@
         <tr>
           <td><a href="teaching/fluid-biomimetics/flapping_lab.jl" download><strong>flapping_lab.jl</strong></a></td>
           <td>第 2 讲：扑翼推力</td>
-          <td>复用 <code>FoilLab.jl</code>，切换为沉浮+俯仰扑翼，调 <code>St / θ0 / ϕ</code> 观察阻力转推力与反卡门涡街。</td>
+          <td>复用 <code>FoilLab.jl</code>，切换为沉浮+俯仰扑翼，通过 <code>try_flapping(St=...)</code> 与 <code>sweep_st(...)</code> 对比不同 <code>St</code> 下的卡门/反卡门涡街与推力效率。</td>
         </tr>
         <tr>
           <td><a href="teaching/fluid-biomimetics/optimize_lab.jl" download><strong>optimize_lab.jl</strong></a></td>
@@ -155,12 +155,57 @@ sim = Simulation((96, 64), (1.0, 0.0), 16; ν=16/1000, body=body)
 sim_step!(sim, 1.0; remeasure=false)
 println("验收成功！total_force = ", WaterLily.total_force(sim))</pre>
     </div>
-    <p>看到正常打印版本号、线程数和 <code>验收成功！total_force = ...</code> 即完成准备。也可在代码目录继续运行：</p>
+    <p>看到正常打印版本号、线程数和 <code>验收成功！total_force = ...</code> 即完成准备。第 1 讲静止翼型可在代码目录运行：</p>
     <div class="code-box">
       <button class="copy-btn" onclick="copyCode(this)">复制</button>
 <pre>include("airfoil_lab.jl")
 try_foil(m=0.06, p=0.80, t=0.08, aoa=10.0)</pre>
     </div>
+
+    <h4 id="flapping" style="margin-top:26px;font-size:16px;font-weight:700;color:var(--accent-crimson,#9E1B1E);">第 2 讲扑翼实验：测试不同 St 数与尾流流场变化</h4>
+    <p style="margin-top:6px;">将 <code>flapping_lab.jl</code> 与 <code>FoilLab.jl</code> 放在同一个英文目录，启动 <code>julia -t auto</code> 后运行：</p>
+    <div class="code-box">
+      <button class="copy-btn" onclick="copyCode(this)">复制</button>
+<pre>include("flapping_lab.jl")
+
+# 1. 单工况逐个测试不同 St（实时显示涡量场，并按 St 自动保存 *_summary.png，互不覆盖）
+try_flapping(St=0.10)   # 低 St：阻力型尾流（Ct &lt; 0）
+try_flapping(St=0.25)   # 中 St：反卡门涡街，阻力转推力、推进效率峰值
+try_flapping(St=0.40)   # 较高 St：紧凑反卡门涡街，推力显著增强
+try_flapping(St=0.55)   # 高 St：强烈前缘分离与致密涡街，推力极高但效率回落
+
+# 2. 一键批量扫描多个 St，打印指标表并自动拼出多 St 尾流流场对比图 (flap_St_compare.png)
+sweep_st([0.10, 0.25, 0.40, 0.55])</pre>
+    </div>
+    <p style="margin-top:8px;font-size:13.5px;color:var(--ink-muted);">
+      <strong>可选进阶调参（纯英文参数名，无需输入希腊字母）：</strong>可同时调整俯仰幅值 <code>theta0</code>（默认 <code>20.0</code> 度）、俯仰超前沉浮相位差 <code>phi</code>（默认 <code>90.0</code> 度）、沉浮幅值 <code>h0</code>（默认 <code>0.5</code>）、网格密度 <code>L</code>（默认 <code>32</code>），例如 <code>try_flapping(St=0.30, theta0=15.0, phi=90.0, L=48)</code>；如需导出动图可加 <code>viz=:gif</code>。
+    </p>
+    <table class="course-table" style="margin-top:10px;">
+      <thead>
+        <tr>
+          <th style="width:22%">St 区间</th>
+          <th style="width:24%">气动力特征</th>
+          <th>流场尾涡观察要点</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>St ≈ 0.10</code></td>
+          <td>净阻力（<code>Ct &lt; 0</code>）</td>
+          <td>尾流呈温和起伏的<strong>卡门涡街型</strong>剪切层（蓝负涡偏上、红正涡偏下），尾流速度亏损。</td>
+        </tr>
+        <tr>
+          <td><code>St ≈ 0.20–0.35</code></td>
+          <td>净推力（<code>Ct &gt; 0</code>），效率 <code>η</code> 达峰值</td>
+          <td>涡排反转形成清晰的<strong>反卡门涡街</strong>（红正涡在上、蓝负涡在下），诱导产生向后喷射的推力射流——对应自然界鸟类与鱼类巡航高效区间。</td>
+        </tr>
+        <tr>
+          <td><code>St ≥ 0.45</code></td>
+          <td>推力剧增但耗功陡升，<code>η</code> 回落</td>
+          <td>前缘出现强烈分离涡（LEV），尾涡间距极密，强射流易出现非对称偏折。</td>
+        </tr>
+      </tbody>
+    </table>
 
     <h4 style="margin-top:24px;font-size:15.5px;font-weight:600;">常用参数与常见问题速查</h4>
     <table class="course-table">
