@@ -2,7 +2,7 @@ module FoilLab
 
 using WaterLily, StaticArrays, LinearAlgebra, Statistics, Plots
 
-export NACA4, CustomFoil, StaticMotion, FlappingMotion,
+export NACA4, CustomFoil, StaticMotion, FlappingMotion, SwimmingMotion,
        SimResult, run_sim, evaluate_airfoil,
        plot_vorticity_snapshot, plot_mean_velocity, plot_wake_profile
 
@@ -74,6 +74,31 @@ end
 FlappingMotion(; St=0.30, h0=0.5, θ0_deg=20.0, ϕ_deg=90.0, α0_deg=0.0, pivot=0.25) =
     FlappingMotion(Float64(St), Float64(h0), Float64(θ0_deg), Float64(ϕ_deg),
                    Float64(α0_deg), Float64(pivot))
+
+"""
+    SwimmingMotion(; freq=1.5, A_tail=0.15, wavelength=1.25, c0=0.1, c1=0.0, c2=0.9)
+
+仿生鱼体行波摆动模式（鲹科 / 亚鲹科游动）：
+- 中心线侧向行波位移：`y_c(s, t) = A(s) * L * sin(2π * (freq * t* - s / wavelength))`，`s ∈ [0, 1]`（鱼头到鱼尾）
+- 振幅包络：`A(s) = A_tail * (c0 + c1*s + c2*s^2)`，默认鱼头微摆 `0.1*A_tail`、鱼尾达 `A_tail`
+- 物理无量纲参数：
+  - `freq = f * L / U`：无量纲摆尾频率
+  - `c_wave / U = freq * wavelength`：体波传播速度与来流速度之比（通常需 `c_wave/U > 1` 才产生净推力）
+  - `St = 2 * A_tail * freq`：尾尖斯特劳哈尔数
+"""
+struct SwimmingMotion <: AbstractMotion
+    freq::Float64
+    A_tail::Float64
+    wavelength::Float64
+    c0::Float64
+    c1::Float64
+    c2::Float64
+    pivot::Float64
+end
+SwimmingMotion(; freq=1.5, A_tail=0.15, wavelength=1.25,
+                 c0=0.1, c1=0.0, c2=0.9) =
+    SwimmingMotion(Float64(freq), Float64(A_tail), Float64(wavelength),
+                   Float64(c0), Float64(c1), Float64(c2), 0.0)
 
 # ---------- 3. 翼型闭合轮廓与 ForwardDiff 兼容精确 SDF ----------
 function profile_eval(f::NACA4, s::Float64)
@@ -156,6 +181,15 @@ function polygon_sdf(pts::SVector{N,SVector{2,Float32}}, bbox::NTuple{4,Float32}
     return (inside ? -one(T) : one(T)) * sqrt(d2 + 1f-12)
 end
 
+# 鱼游专用光滑解析 NACA 00xx SDF（无多边形棱角，全 isbits，BDIM 法向更光滑）
+function fish_body_sdf(x, L::Float32, t_thick::Float32)
+    T = eltype(x)
+    s = clamp(x[1] / L, zero(T), one(T))
+    dx = x[1] - s * L
+    yt = 5f0 * t_thick * (0.2969f0 * sqrt(s + 1f-6) - 0.1260f0 * s - 0.3516f0 * s^2 + 0.2843f0 * s^3 - 0.1015f0 * s^4)
+    return hypot(dx, x[2]) - L * yt
+end
+
 # ---------- 4. 运动坐标映射 ----------
 function make_motion_map(m::StaticMotion, L::Real, U::Real, center)
     α = deg2rad(m.α_deg)
@@ -190,9 +224,29 @@ function make_motion_map(m::FlappingMotion, L::Real, U::Real, center)
     end
 end
 
+function make_motion_map(m::SwimmingMotion, L::Real, U::Real, center)
+    Lf = Float32(L)
+    x0, y0 = Float32(center[1]), Float32(center[2])
+    ω  = Float32(2π * m.freq * U / L)
+    k  = Float32(2π / m.wavelength)
+    At = Float32(m.A_tail)
+    c0, c1, c2 = Float32(m.c0), Float32(m.c1), Float32(m.c2)
+    return (x, t) -> begin
+        T = eltype(x)
+        s = clamp((x[1] - x0) / Lf, zero(T), one(T))
+        amp = At * (c0 + c1 * s + c2 * s * s)
+        yc = Lf * amp * sin(ω * t - k * s)
+        SA[x[1] - x0, x[2] - y0 - yc]
+    end
+end
+
 # 自动将计算域取整到 32 的倍数，保证 WaterLily 多重网格效率
 domain_dims(L::Int, m::StaticMotion)   = (cld(6 * L, 32) * 32, cld(4 * L, 32) * 32)
 domain_dims(L::Int, m::FlappingMotion) = (cld(8 * L, 32) * 32, cld(max(4 * L, round(Int, (3.0 + 3.0 * m.h0) * L)), 32) * 32)
+domain_dims(L::Int, m::SwimmingMotion) = (cld(8 * L, 32) * 32, cld(4 * L, 32) * 32)
+
+body_center(L::Int, ny::Int, m::AbstractMotion) = (Float32(1.8L), Float32(ny / 2))
+body_center(L::Int, ny::Int, m::SwimmingMotion) = (Float32(1.5L), Float32(ny / 2))
 
 # ---------- 5. 流场可视化工具（涡量场 + 翼型实时轮廓 + 升阻力曲线） ----------
 function body_world_polygon(pts::SVector{N,SVector{2,Float32}},
@@ -231,6 +285,24 @@ function body_world_polygon(pts::SVector{N,SVector{2,Float32}},
     return Shape(xs, ys)
 end
 
+function body_world_polygon(pts::SVector{N,SVector{2,Float32}},
+                            motion::SwimmingMotion, L::Real, U::Real,
+                            center, t_raw::Real) where {N}
+    ω  = 2π * motion.freq * U / L
+    k  = 2π / motion.wavelength
+    x0, y0 = Float64(center[1]), Float64(center[2])
+    xs = Vector{Float64}(undef, N)
+    ys = Vector{Float64}(undef, N)
+    @inbounds for i in 1:N
+        px, py = Float64(pts[i][1]), Float64(pts[i][2])
+        s = clamp(px / L, 0.0, 1.0)
+        amp = motion.A_tail * (motion.c0 + motion.c1 * s + motion.c2 * s * s)
+        yc = L * amp * sin(ω * t_raw - k * s)
+        xs[i] = (x0 + px) / L
+        ys[i] = (y0 + py + yc) / L
+    end
+    return Shape(xs, ys)
+end
 function compute_vorticity(sim)
     WaterLily.@inside sim.flow.σ[I] = WaterLily.curl(3, I, sim.flow.u) * sim.L / sim.U
     return Array(sim.flow.σ)[2:end-1, 2:end-1]
@@ -258,7 +330,7 @@ function plot_vorticity_snapshot(sim, foil::AbstractFoil, motion::AbstractMotion
     L = Int(round(sim.L))
     U = Float64(sim.U)
     nx, ny = domain_dims(L, motion)
-    center = (Float32(1.8L), Float32(ny / 2))
+    center = body_center(L, ny, motion)
     xs = ((1:nx) .- 0.5) ./ L
     ys = ((1:ny) .- 0.5) ./ L
     pts, _ = build_polygon(foil, L; pivot=motion.pivot)
@@ -332,21 +404,21 @@ function plot_wake_profile(r, motion::AbstractMotion; x_probe=5.5, title_str="")
     return make_wake_profile_plot(r.u_mean, xs, ys; x_probe=x_probe, title_str=title_str)
 end
 
-function make_summary_plot(last_flow_plt, ts, cls, cds, is_flapping, t_avg_val;
-                           u_mean=nothing, xs=nothing, ys=nothing)
-    if is_flapping
+function make_summary_plot(last_flow_plt, ts, cls, cds, is_propulsor, t_avg_val;
+                           u_mean=nothing, xs=nothing, ys=nothing, x_probe=5.5)
+    if is_propulsor
         pf = plot(ts, -cds; lw=1.8, label="Ct = -Cd", color=:crimson,
-                  xlabel="t* = tU/L", ylabel="Force coeff.", title="Thrust & Lift History",
+                  xlabel="t* = tU/L", ylabel="Force coeff.", title="Thrust & Lateral/Lift Force History",
                   titlefontsize=9, guidefontsize=8, legend=:topright)
         plot!(pf, ts, cls; lw=1.4, ls=:dash, label="Cl", color=:royalblue)
         hline!(pf, [0.0]; lw=0.8, ls=:dot, color=:gray, label="")
         vline!(pf, [t_avg_val]; lw=1.0, ls=:dot, color=:black, label="avg start")
         if !isnothing(u_mean) && !isnothing(xs) && !isnothing(ys)
-            x_probe = min(5.5, last(xs) - 1.0)
+            xp = min(x_probe, last(xs) - 1.0)
             pm = make_mean_velocity_plot(u_mean, xs, ys,
                                          "Time-averaged (ū - U)/U  [blue: wake, red: jet]";
-                                         x_probe=x_probe)
-            pp = make_wake_profile_plot(u_mean, xs, ys; x_probe=x_probe)
+                                         x_probe=xp)
+            pp = make_wake_profile_plot(u_mean, xs, ys; x_probe=xp)
             lay = @layout [a; b{0.68w} c; d]
             return plot(last_flow_plt, pm, pp, pf; layout=lay, size=(860, 860), margin=4Plots.mm)
         end
@@ -385,10 +457,17 @@ end
 
 function Base.show(io::IO, r::SimResult)
     if r.is_flapping
-        print(io, "SimResult(平均推力 Ct = ", round(r.Ct, digits=3),
-              ", 平均升力 Cl = ", round(r.Cl, digits=3),
-              ", 沉浮功率 Cp = ", round(r.Cp_heave, digits=3),
-              ", 推进效率 η = ", round(r.η_heave, digits=3), ")")
+        if isnan(r.Cp_heave)
+            state = r.Ct > 0.05 ? "射流(推力)" : (r.Ct < -0.02 ? "尾流(阻力)" : "临界自航")
+            print(io, "SimResult(平均推力 Ct = ", round(r.Ct, digits=3),
+                  ", 平均侧力 Cl = ", round(r.Cl, digits=3),
+                  ", 尾流 = ", state, ")")
+        else
+            print(io, "SimResult(平均推力 Ct = ", round(r.Ct, digits=3),
+                  ", 平均升力 Cl = ", round(r.Cl, digits=3),
+                  ", 沉浮功率 Cp = ", round(r.Cp_heave, digits=3),
+                  ", 推进效率 η = ", round(r.η_heave, digits=3), ")")
+        end
     else
         print(io, "SimResult(平均升力 Cl = ", round(r.Cl, digits=3),
               ", 平均阻力 Cd = ", round(r.Cd, digits=3),
@@ -427,14 +506,23 @@ function run_sim(foil::AbstractFoil;
 
     U = 1.0
     nx, ny = domain_dims(L, motion)
-    center = (Float32(1.8L), Float32(ny / 2))
-
-    pts, bbox = build_polygon(foil, L; pivot=motion.pivot)
-    body = AutoBody((x, t) -> polygon_sdf(pts, bbox, x),
-                    make_motion_map(motion, L, U, center))
-    sim = Simulation((nx, ny), (U, 0.0), L; ν=U * L / Re, body=body)
+    center = body_center(L, ny, motion)
 
     is_flapping = motion isa FlappingMotion
+    is_swimming = motion isa SwimmingMotion
+    is_propulsor = is_flapping || is_swimming
+
+    pts, bbox = build_polygon(foil, L; pivot=motion.pivot)
+    sdf_fn = if is_swimming && foil isa NACA4
+        Lf = Float32(L)
+        tf = Float32(foil.t)
+        (x, t) -> fish_body_sdf(x, Lf, tf)
+    else
+        (x, t) -> polygon_sdf(pts, bbox, x)
+    end
+    body = AutoBody(sdf_fn, make_motion_map(motion, L, U, center))
+    sim = Simulation((nx, ny), (U, 0.0), L; ν=U * L / Re, body=body)
+
     if is_flapping
         T_cyc = motion.h0 > 0 ? (2 * motion.h0 / max(motion.St, 1e-3)) : (1.0 / max(motion.St, 1e-3))
         n_cyc_total = max(5, ceil(Int, 16.0 / T_cyc))
@@ -444,12 +532,31 @@ function run_sim(foil::AbstractFoil;
         dt_samp   = T_cyc / 20.0
         ω         = flapping_omega(motion, L, U)
         h0_grid   = motion.h0 * L
+        remeasure_flag = true
+    elseif is_swimming
+        if motion.freq > 1e-6
+            T_cyc = 1.0 / motion.freq
+            n_cyc_total = max(6, ceil(Int, 12.0 / T_cyc))
+            n_cyc_avg   = max(3, n_cyc_total ÷ 2)
+            t_end_val = isnothing(t_end) ? n_cyc_total * T_cyc : Float64(t_end)
+            t_avg_val = isnothing(t_avg) ? max(0.0, t_end_val - n_cyc_avg * T_cyc) : Float64(t_avg)
+            dt_samp   = T_cyc / 16.0
+            remeasure_flag = true
+        else
+            t_end_val = isnothing(t_end) ? 12.0 : Float64(t_end)
+            t_avg_val = isnothing(t_avg) ? 0.5 * t_end_val : Float64(t_avg)
+            dt_samp   = 0.2
+            remeasure_flag = false
+        end
+        ω       = 0.0
+        h0_grid = 0.0
     else
         t_end_val = isnothing(t_end) ? 50.0 : Float64(t_end)
         t_avg_val = isnothing(t_avg) ? 0.5 * t_end_val : Float64(t_avg)
         dt_samp   = 0.2
         ω         = 0.0
         h0_grid   = 0.0
+        remeasure_flag = false
     end
 
     ts   = Float64[]
@@ -469,9 +576,10 @@ function run_sim(foil::AbstractFoil;
     anim = viz == :gif ? Animation() : nothing
     snap_plots = Plots.Plot[]
     snap_indices = if viz == :snapshots
-        if is_flapping
+        if is_propulsor && (!is_swimming || motion.freq > 1e-6)
             # 取最后一个周期内的 4 个等距相位（0, T/4, T/2, 3T/4）
-            Set(clamp.(round.(Int, range(max(1, n_steps - 19), n_steps, length=4)), 1, n_steps))
+            per_cyc = is_flapping ? 20 : 16
+            Set(clamp.(round.(Int, range(max(1, n_steps - per_cyc + 1), n_steps, length=4)), 1, n_steps))
         else
             Set(clamp.(round.(Int, range(max(1, round(Int, 0.2 * n_steps)), n_steps, length=4)), 1, n_steps))
         end
@@ -479,9 +587,10 @@ function run_sim(foil::AbstractFoil;
         Set{Int}()
     end
     last_flow_plt = nothing
+    eff_plot_every = is_swimming ? max(plot_every, ceil(Int, n_steps / 96)) : plot_every
 
     for (step_idx, t_star) in enumerate(t_grid_steps)
-        sim_step!(sim, t_star; remeasure=is_flapping)
+        sim_step!(sim, t_star; remeasure=remeasure_flag)
         # WaterLily total_force 为物体对流体的作用力，取负号得流体作用于翼型的阻力/升力
         F  = -WaterLily.total_force(sim) ./ (0.5 * U^2 * L)
         cd = Float64(F[1])
@@ -501,14 +610,14 @@ function run_sim(foil::AbstractFoil;
             push!(cps, -cl * (y_dot / U))   # 沉浮输入功率系数 Cp_heave = -Fy * ẏ / (0.5 U^3 L)
         end
 
-        need_plot = (viz == :live && (step_idx % plot_every == 0 || step_idx == n_steps)) ||
-                    (viz == :gif  && (step_idx % plot_every == 0 || step_idx == n_steps)) ||
+        need_plot = (viz == :live && (step_idx % eff_plot_every == 0 || step_idx == n_steps)) ||
+                    (viz == :gif  && (step_idx % eff_plot_every == 0 || step_idx == n_steps)) ||
                     (viz == :snapshots && (step_idx in snap_indices || step_idx == n_steps))
 
         if need_plot
             ω_field = compute_vorticity(sim)
             foil_sh = body_world_polygon(pts, motion, L, U, center, t_raw)
-            t_lbl = is_flapping ?
+            t_lbl = is_propulsor ?
                 "t*=$(round(t_star, digits=2)) | Ct=$(round(-cd, digits=2)), Cl=$(round(cl, digits=2))" :
                 "t*=$(round(t_star, digits=2)) | Cl=$(round(cl, digits=2)), Cd=$(round(cd, digits=2))"
             plt = make_vorticity_plot(ω_field, xs, ys, foil_sh, t_lbl;
@@ -536,8 +645,9 @@ function run_sim(foil::AbstractFoil;
 
     if viz != :none && !isnothing(last_flow_plt)
         summary_path = "$(save_prefix)_summary.png"
-        summary_plt = make_summary_plot(last_flow_plt, ts, cls, cds, is_flapping, t_avg_val;
-                                        u_mean=u_mean, xs=xs, ys=ys)
+        xp = is_swimming ? 4.5 : 5.5
+        summary_plt = make_summary_plot(last_flow_plt, ts, cls, cds, is_propulsor, t_avg_val;
+                                        u_mean=u_mean, xs=xs, ys=ys, x_probe=xp)
         savefig(summary_plt, summary_path)
         if viz == :gif
             gif_path = "$(save_prefix).gif"
@@ -556,6 +666,12 @@ function run_sim(foil::AbstractFoil;
         if is_flapping
             println("扑翼结果 (St=$(motion.St), h0=$(motion.h0), θ0=$(motion.θ0_deg)°, ϕ=$(motion.ϕ_deg)°, L=$L):")
             println("  平均推力系数 Ct = $(round(Ct_mean, digits=3)) | 平均升力系数 Cl = $(round(Cl_mean, digits=3)) | 沉浮功率 Cp = $(round(Cp_mean, digits=3)) | 推进效率 η ≈ $(round(η_mean, digits=3))")
+        elseif is_swimming
+            c_ratio = round(motion.freq * motion.wavelength, digits=2)
+            st_tail = round(2 * motion.A_tail * motion.freq, digits=2)
+            state   = Ct_mean > 0.05 ? "射流(推力)" : (Ct_mean < -0.02 ? "尾流(阻力)" : "临界自航")
+            println("鱼游结果 (f=$(motion.freq), 波速比 c/U=$c_ratio, 尾尖 St=$st_tail, A=$(motion.A_tail), λ=$(motion.wavelength), L=$L):")
+            println("  平均推力系数 Ct = $(round(Ct_mean, digits=3)) | 平均侧力系数 Cl = $(round(Cl_mean, digits=3)) | 尾流状态: $state")
         else
             println("翼型结果 (Re=$(Int(Re)), α=$(motion.α_deg)°, L=$L):")
             println("  平均升力系数 Cl = $(round(Cl_mean, digits=3)) | 平均阻力系数 Cd = $(round(Cd_mean, digits=3)) | 升阻比 Cl/Cd = $(round(LD_mean, digits=3))")
@@ -563,7 +679,7 @@ function run_sim(foil::AbstractFoil;
     end
 
     return SimResult(Cl_mean, Cd_mean, Ct_mean, LD_mean,
-                     Cp_mean, η_mean, is_flapping,
+                     Cp_mean, η_mean, is_propulsor,
                      ts, cls, cds, u_mean, sim)
 end
 

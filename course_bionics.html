@@ -91,7 +91,12 @@
         <tr>
           <td><a href="teaching/fluid-biomimetics/flapping_lab.jl" download><strong>flapping_lab.jl</strong></a></td>
           <td>第 2 讲：扑翼推力</td>
-          <td>复用 <code>FoilLab.jl</code>，切换为沉浮+俯仰扑翼，通过 <code>try_flapping(St=...)</code> 与 <code>sweep_st(...)</code> 对比不同 <code>St</code> 下的卡门/反卡门涡街与推力效率。</td>
+          <td>复用 <code>FoilLab.jl</code>，切换为沉浮+俯仰扑翼，通过 <code>try_flapping(St=...)</code> 与 <code>sweep_st(...)</code> 对比不同 <code>St</code> 下的卡门/反卡门涡街、时均射流与推力效率。</td>
+        </tr>
+        <tr>
+          <td><a href="teaching/fluid-biomimetics/fish_lab.jl" download><strong>fish_lab.jl</strong></a></td>
+          <td>第 2 讲拓展：仿生鱼游</td>
+          <td>复用 <code>FoilLab.jl</code>，切换为鱼体行波摆动 <code>SwimmingMotion</code>，通过 <code>try_fish(f=...)</code> 与 <code>sweep_fish(...)</code> 改变摆尾频率，观察从阻力尾流到推力射流的转变。</td>
         </tr>
         <tr>
           <td><a href="teaching/fluid-biomimetics/optimize_lab.jl" download><strong>optimize_lab.jl</strong></a></td>
@@ -203,6 +208,55 @@ sweep_st([0.10, 0.25, 0.40, 0.55])</pre>
           <td><code>St ≥ 0.45</code></td>
           <td>推力剧增但耗功陡升，<code>η</code> 回落</td>
           <td>前缘出现强烈分离涡（LEV），高速红色射流峰值可达 <code>ū/U &gt; 2</code>，且强射流易发生非对称偏折。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4 id="fish" style="margin-top:26px;font-size:16px;font-weight:700;color:var(--accent-crimson,#9E1B1E);">第 2 讲拓展实验：仿生鱼游——改变摆尾频率观察从阻力到推力</h4>
+    <p style="margin-top:6px;">
+      采用 2D 鲹科行波游动模型：鱼体中心线按向后传播的行波摆动
+      <code>y(s, t) = A(s)·sin(2π(f*·t* − s/λ*))</code>（默认尾尖摆幅 <code>A = 0.15</code>、波长 <code>λ* = 1.25</code>，行波波速与来流之比 <code>c/U = f*·λ*</code>）。
+      将 <code>fish_lab.jl</code> 与 <code>FoilLab.jl</code> 放同一英文目录，启动 <code>julia -t auto</code> 后运行：
+    </p>
+    <div class="code-box">
+      <button class="copy-btn" onclick="copyCode(this)">复制</button>
+<pre>include("fish_lab.jl")
+
+# 1. 逐个改变无量纲摆尾频率 f* = fL/U（实时看鱼摆尾与尾涡，算完自动保存含时均流场与速度剖面的 *_summary.png）
+try_fish(f=0.5)   # 低频：体波慢于来流 (c/U = 0.63 &lt; 1)，净阻力 Ct &lt; 0，蓝色尾流
+try_fish(f=1.0)   # 临界频率：c/U = 1.25，阻力与推力基本平衡（接近自航巡航点 Ct ≈ 0）
+try_fish(f=1.5)   # 中频：体波快于来流 (c/U = 1.88)，反卡门涡街，蓝色尾流转为红色推力射流
+try_fish(f=2.0)   # 高频：强烈推力射流（ū/U &gt; 1.4），净推力 Ct 显著增大
+
+# 2. 一键批量扫描多组频率，打印指标表并拼出“瞬时涡量 + 时均流场 + 尾流速度剖面”三列对比图 (fish_freq_compare.png)
+sweep_fish([0.5, 1.0, 1.5, 2.0])</pre>
+    </div>
+    <p style="margin-top:8px;font-size:13.5px;color:var(--ink-muted);">
+      <strong>可选进阶调参：</strong>可设置 <code>f=0.0</code> 观察静止鱼体的纯阻力尾流；也可调节尾尖摆幅 <code>A</code>（默认 <code>0.15</code>）、体波波长 <code>wavelength</code>（默认 <code>1.25</code>）、网格密度 <code>L</code>（默认 <code>40</code>）或加 <code>viz=:gif</code> 导出游动动画。
+    </p>
+    <table class="course-table" style="margin-top:10px;">
+      <thead>
+        <tr>
+          <th style="width:24%">摆尾频率 <code>f*</code>（波速比 <code>c/U</code>）</th>
+          <th style="width:22%">受力状态</th>
+          <th>尾流与推进机理观察要点</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>f* = 0.0 – 0.5</code>（<code>c/U &lt; 1</code>）</td>
+          <td>净阻力（<code>Ct &lt; 0</code>）</td>
+          <td>鱼体行波比水流还慢，来流反而“推着鱼向后”，尾后呈<strong>蓝色速度亏损尾流</strong>（<code>ū/U &lt; 1</code>）。</td>
+        </tr>
+        <tr>
+          <td><code>f* ≈ 0.9 – 1.1</code>（<code>c/U ≈ 1.1 – 1.4</code>）</td>
+          <td>临界自航（<code>Ct ≈ 0</code>）</td>
+          <td>行波推力刚好抵消鱼体粘性摩擦阻力，接近自然界匀速巡航的<strong>零净力自航点</strong>。</td>
+        </tr>
+        <tr>
+          <td><code>f* ≥ 1.5</code>（<code>c/U &gt; 1.8</code>）</td>
+          <td>净推力（<code>Ct &gt; 0</code>）</td>
+          <td>尾尖脱落清晰<strong>反卡门涡街</strong>，时均流场出现向后喷射的<strong>红色推力射流</strong>（<code>ū/U &gt; 1</code>），鱼获得加速推力。</td>
         </tr>
       </tbody>
     </table>
