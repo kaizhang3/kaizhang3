@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>鱼群集体涌现与势流偶极子交互实验（Eva Kanso PRL 2018） | 工程结构与仿生</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #1f2937;
+    font-family: "Source Han Serif SC", "Source Han Serif", "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+    font-size: 14.8px;
+    line-height: 1.65;
+  }
+  .page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 22px 54px;
+  }
+  .top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 13.5px;
+  }
+  .top-nav a { color: #9E1B1E; text-decoration: none; }
+  .top-nav a:hover { text-decoration: underline; }
+  .top-nav .nav-right { color: #64748b; }
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.01em;
+  }
+  .subtitle {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: #475569;
+  }
+
+  /* Preset & Phase Header Strip */
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    background: #fafafa;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    margin-bottom: 14px;
+  }
+  .preset-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .preset-label {
+    font-size: 12.8px;
+    color: #64748b;
+    margin-right: 2px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 12.8px;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  button:hover {
+    border-color: #9E1B1E;
+    color: #9E1B1E;
+    background: #fef2f2;
+  }
+  button.active {
+    background: #9E1B1E;
+    border-color: #9E1B1E;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  button.secondary {
+    background: #f8fafc;
+  }
+
+  /* Main Workspace: Left Canvas + Right Controls & Live Charts */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  .arena-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .arena-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 14px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+  }
+  .phase-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 99px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+  }
+  .phase-pill.milling   { border-color: #fca5a5; background: #fef2f2; color: #9E1B1E; }
+  .phase-pill.schooling { border-color: #93c5fd; background: #eff6ff; color: #1B4965; }
+  .phase-pill.turning   { border-color: #c084fc; background: #faf5ff; color: #6b21a8; }
+  .phase-pill.swarming  { border-color: #cbd5e1; background: #f8fafc; color: #475569; }
+
+  .metrics-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.6px;
+    color: #334155;
+  }
+  .metrics-inline b { color: #0f172a; }
+  .metrics-inline .boost { color: #9E1B1E; font-weight: 700; }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 0.88;
+    background: #ffffff;
+    cursor: crosshair;
+  }
+  #simCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .arena-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    background: #fafafa;
+    border-top: 1px solid #e2e8f0;
+    font-size: 12.2px;
+    color: #64748b;
+  }
+  .legend-grad {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .grad-bar {
+    width: 110px;
+    height: 8px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #3B6E94 0%, #1E3A5F 32%, #0F172A 48%, #9E2A2B 74%, #C1121F 100%);
+    border: 1px solid #cbd5e1;
+  }
+
+  /* Side Panel */
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: #fafafa;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 13px 15px;
+  }
+  .card-title {
+    margin: 0 0 10px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ctrl-row {
+    margin-bottom: 11px;
+  }
+  .ctrl-row:last-child { margin-bottom: 0; }
+  .ctrl-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    color: #334155;
+    margin-bottom: 3px;
+  }
+  .ctrl-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 700;
+    color: #9E1B1E;
+    font-size: 12.8px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #9E1B1E;
+    cursor: pointer;
+    margin: 0;
+  }
+  .ctrl-hint {
+    font-size: 11.8px;
+    color: #64748b;
+    margin-top: 1px;
+  }
+
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 10px;
+    margin-top: 8px;
+    padding-top: 9px;
+    border-top: 1px dashed #cbd5e1;
+  }
+  .toggle-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.6px;
+    color: #1e293b;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-item input {
+    accent-color: #9E1B1E;
+    cursor: pointer;
+  }
+
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 11px;
+    padding-top: 10px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .action-row button { flex: 1; min-width: 82px; text-align: center; }
+
+  /* Sparkline Chart */
+  #chartCanvas {
+    display: block;
+    width: 100%;
+    height: 156px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+  }
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 7px;
+    font-size: 12px;
+    color: #475569;
+  }
+  .swatch {
+    display: inline-block;
+    width: 11px;
+    height: 3px;
+    vertical-align: middle;
+    margin-right: 4px;
+    border-radius: 2px;
+  }
+
+  /* Bottom Academic Notes */
+  .notes-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 16px;
+    margin-top: 18px;
+  }
+  @media (max-width: 860px) {
+    .notes-grid { grid-template-columns: 1fr; }
+  }
+  .eq-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #9E1B1E;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 8px 0 10px;
+    font-family: "STIXGeneral", "Times New Roman", Georgia, serif;
+    font-size: 14.5px;
+    color: #0f172a;
+    line-height: 1.8;
+  }
+  .note-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 13.6px;
+    color: #334155;
+  }
+  .note-list li { margin-bottom: 5px; }
+  .dl-link {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 5px 12px;
+    border: 1px solid #9E1B1E;
+    border-radius: 6px;
+    color: #9E1B1E;
+    text-decoration: none;
+    font-size: 13px;
+    background: #ffffff;
+  }
+  .dl-link:hover {
+    background: #9E1B1E;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top-nav">
+    <div>
+      <a href="../../course_bionics.html">&larr; 返回《工程结构与仿生》课程页</a>
+      &nbsp;&middot;&nbsp;
+      <a href="lift_potential_theory.html">势流与升力交互教程</a>
+    </div>
+    <div class="nav-right">复现 Filella, Nadal, Sire, Kanso &amp; Eloy (2018) <em>Phys. Rev. Lett.</em> 120, 198101</div>
+  </div>
+
+  <h1>鱼群集体涌现与势流偶极子交互实验</h1>
+  <p class="subtitle">
+    没有头鱼、没有全局指挥：每条鱼仅靠 Voronoi 局部邻域交互 + 二维势流偶极子流体力学耦合，在屏幕上实时涌现出<strong>无序集群、定向鱼群、鱼群大漩涡、流体力学集体转向</strong>四大集体相。
+  </p>
+
+  <!-- One-click Presets -->
+  <div class="preset-bar">
+    <div class="preset-group">
+      <span class="preset-label">论文经典相预设：</span>
+      <button data-preset="milling" class="active">鱼群大漩涡 Milling</button>
+      <button data-preset="turning">集体转向 Turning（流体独有）</button>
+      <button data-preset="schooling">定向鱼群 Schooling</button>
+      <button data-preset="swarming">无序集群 Swarming</button>
+      <button data-preset="hero200">200 尾鱼巨型漩涡</button>
+    </div>
+    <div class="preset-group">
+      <button id="btnPredMode" class="active" title="在画布上移动或按住鼠标，模拟捕食者突袭鱼群">捕食者交互：开</button>
+      <button id="btnPause" class="secondary">暂停</button>
+      <button id="btnReset" class="secondary">重置混沌初值</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left: Live 60FPS Fish School Arena -->
+    <div class="arena-card">
+      <div class="arena-topbar">
+        <span id="phaseBadge" class="phase-pill milling">涌现相：鱼群大漩涡 Milling</span>
+        <div class="metrics-inline">
+          <span>极化 <b>P</b>=<b id="valP">0.00</b></span>
+          <span>旋转 <b>M</b>=<b id="valM">0.00</b></span>
+          <span>群速 <b>V</b>=<b id="valV" class="boost">1.00</b> v₀</span>
+          <span>t*=<b id="valT">0.0</b></span>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="simCanvas"></canvas>
+      </div>
+      <div class="arena-footer">
+        <div class="legend-grad">
+          <span>鱼身着色（瞬时游速）：</span>
+          <span>0.85</span>
+          <span class="grad-bar"></span>
+          <span>1.40 v₀</span>
+        </div>
+        <span id="arenaHint">提示：在画布中滑动或按住鼠标模拟“捕食者突袭”，观察鱼群喷泉式闪避与重组</span>
+      </div>
+    </div>
+
+    <!-- Right: Real-time Parameter Controls & Order Parameter History -->
+    <div class="side-col">
+      <div class="card">
+        <div class="card-title">
+          <span>实时控制参数</span>
+          <span style="font-size:12px;font-weight:400;color:#64748b;" id="fpsLabel">60 FPS</span>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label for="slN">鱼群规模 N（尾）</label>
+            <span class="ctrl-val" id="outN">150</span>
+          </div>
+          <input id="slN" type="range" min="40" max="240" step="10" value="150" />
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label for="slIa">对齐强度 I∥（与邻居同向倾向）</label>
+            <span class="ctrl-val" id="outIa">1.50</span>
+          </div>
+          <input id="slIa" type="range" min="0.2" max="14.0" step="0.1" value="1.5" />
+          <div class="ctrl-hint">调低 → 漩涡/集群；3.5~4.5 → 集体转向；调高 → 高速定向爆发</div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label for="slIn">行为随机噪声 Iₙ（自由意志波动）</label>
+            <span class="ctrl-val" id="outIn">0.28</span>
+          </div>
+          <input id="slIn" type="range" min="0.00" max="1.00" step="0.02" value="0.28" />
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label for="slIf">势流偶极子强度 I_f（流体耦合强弱）</label>
+            <span class="ctrl-val" id="outIf">0.010</span>
+          </div>
+          <input id="slIf" type="range" min="0.000" max="0.025" step="0.001" value="0.010" />
+          <div class="ctrl-hint">拉到 0 = 关闭流体力学（纯行为模型，V 恒等于 1.00）</div>
+        </div>
+
+        <div class="toggle-grid">
+          <label class="toggle-item"><input type="checkbox" id="chkFluid" checked />开启流体力学耦合</label>
+          <label class="toggle-item"><input type="checkbox" id="chkTorque" checked />势流诱导转矩 Ωᵢ</label>
+          <label class="toggle-item"><input type="checkbox" id="chkStream" checked />显示势流流线 ψ</label>
+          <label class="toggle-item"><input type="checkbox" id="chkTrails" checked />显示游动尾迹</label>
+          <label class="toggle-item"><input type="checkbox" id="chkVoronoi" />显示 Voronoi 邻域网</label>
+          <label class="toggle-item"><input type="checkbox" id="chkFollow" checked />质心跟随镜头</label>
+        </div>
+
+        <div class="action-row">
+          <button id="btnBreakout" title="将对齐强度拉高，现场演示漩涡对称性破缺并爆发为定向鱼群">触发相变爆发</button>
+          <button id="btnDryCompare" title="一键切换有/无流体，对比群速 V 与 Turning 相变化">一键关/开流体</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>实时序参量与群体提速曲线</span>
+          <span style="font-size:11.8px;font-weight:400;color:#64748b;">最近 300 步</span>
+        </div>
+        <canvas id="chartCanvas" width="380" height="156"></canvas>
+        <div class="chart-legend">
+          <span><i class="swatch" style="background:#1B4965;"></i>极化度 P</span>
+          <span><i class="swatch" style="background:#9E1B1E;"></i>旋转度 M</span>
+          <span><i class="swatch" style="background:#0f172a;"></i>平均游速 V (虚线=1.00)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concise Scientific Background -->
+  <div class="notes-grid">
+    <div class="card">
+      <div class="card-title">物理控制方程（Eva Kanso 势流偶极子鱼群模型）</div>
+      <div class="eq-box">
+        <div><b>ṙ</b><sub>i</sub> = <b>e</b><sub>i</sub><sup>∥</sup> + <b>U</b><sub>i</sub> , &nbsp;&nbsp; <b>U</b><sub>i</sub> = &Sigma;<sub>j&ne;i</sub> (I<sub>f</sub> / &pi;&rho;<sub>ij</sub><sup>2</sup>) (<b>e</b><sub>j</sub><sup>&rho;</sup> cos&theta;<sub>ji</sub> + <b>e</b><sub>j</sub><sup>&theta;</sup> sin&theta;<sub>ji</sub>)</div>
+        <div>&theta;̇<sub>i</sub> = &lang; &rho;<sub>ij</sub> sin&theta;<sub>ij</sub> + I<sub>∥</sub> sin&phi;<sub>ij</sub> &rang;<sub>V<sub>i</sub></sub> + I<sub>n</sub>&eta;<sub>i</sub>(t) + &Omega;<sub>i</sub> , &nbsp;&nbsp; &Omega;<sub>i</sub> = &Sigma;<sub>j&ne;i</sub> <b>e</b><sub>i</sub><sup>∥</sup>&middot;&nabla;<b>u</b><sub>ji</sub>&middot;<b>e</b><sub>i</sub><sup>&perp;</sup></div>
+      </div>
+      <ul class="note-list">
+        <li><strong>与上一讲“势流理论”的直接联系</strong>：每条鱼在远场等价于一个二维<strong>势流偶极子</strong>（推开前方水体、吸拢后方水体）；<i>N</i> 条鱼流场满足拉普拉斯方程线性叠加，画布上的淡灰曲线即实时计算的等流函数线 &psi;(<i>x</i>, <i>y</i>) = const。</li>
+        <li><strong>为什么群游比单鱼更快（<i>V</i> &gt; 1）？</strong>流体诱导转矩 &Omega;<sub><i>i</i></sub> 使“并排游动”失稳、“前后纵队”稳定；处在前后队列中的鱼互相借力（in-line drafting），群平均游速比孤立单鱼提高 <strong>10%~25%</strong>。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">课堂现场演示脚本建议（3 分钟）</div>
+      <ul class="note-list">
+        <li><strong>① 展示“无中生有”的自组织</strong>：点击 <em>200 尾鱼巨型漩涡</em> &rarr; <em>重置混沌初值</em>，让学生看完全随机的 200 尾鱼在几秒内自动卷成一个稳定旋转的大漩涡（<i>M</i> &rarr; 0.7&ndash;0.9）。</li>
+        <li><strong>② 现场演示相变（Phase Transition）</strong>：点击 <em>触发相变爆发</em>（或手动把 <i>I</i><sub>&parallel;</sub> 拖高），看鱼漩涡瞬间打破圆对称、集体冲刺，右侧曲线上 <i>M</i> 骤降、<i>P</i> 飙升至 0.99。</li>
+        <li><strong>③ 证明“流体不是摆设”</strong>：切到 <em>集体转向 Turning</em>，然后反复点 <em>一键关/开流体</em>——关闭流体后群速立刻跌回 <i>V</i> &equiv; 1.00，鱼群退化为呆板的直线运动。</li>
+        <li><strong>④ 群体抗干扰涌现</strong>：把鼠标移进漩涡中心当“捕食者”，观察鱼群自动分开绕行并迅速在后方重新合拢。</li>
+      </ul>
+      <a class="dl-link" href="kanso_fish_school.jl" download>&#8681; 下载对应纯 Julia 源码 (kanso_fish_school.jl，零第三方依赖)</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // =========================================================================
+  // 1. Exact Bowyer-Watson Delaunay Triangulation -> Voronoi Neighbors V_i
+  // =========================================================================
+  function computeVoronoiNeighbors(x, y, N) {
+    let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+    for (let i = 0; i < N; i++) {
+      if (x[i] < xmin) xmin = x[i];
+      if (x[i] > xmax) xmax = x[i];
+      if (y[i] < ymin) ymin = y[i];
+      if (y[i] > ymax) ymax = y[i];
+    }
+    const cx = 0.5 * (xmin + xmax);
+    const cy = 0.5 * (ymin + ymax);
+    const span = Math.max(xmax - xmin, ymax - ymin, 1.0);
+
+    const px = new Float64Array(N + 3);
+    const py = new Float64Array(N + 3);
+    for (let i = 0; i < N; i++) { px[i] = x[i]; py[i] = y[i]; }
+    px[N]     = cx - 25 * span; py[N]     = cy - 25 * span;
+    px[N + 1] = cx + 25 * span; py[N + 1] = cy - 25 * span;
+    px[N + 2] = cx;             py[N + 2] = cy + 25 * span;
+
+    function makeTri(a, b, c) {
+      const ax = px[a], ay = py[a], bx = px[b], by = py[b], cxp = px[c], cyp = py[c];
+      const d = 2 * (ax * (by - cyp) + bx * (cyp - ay) + cxp * (ay - by));
+      if (Math.abs(d) < 1e-13) return { a, b, c, ux: 0, uy: 0, r2: -1 };
+      const a2 = ax * ax + ay * ay;
+      const b2 = bx * bx + by * by;
+      const c2 = cxp * cxp + cyp * cyp;
+      const ux = (a2 * (by - cyp) + b2 * (cyp - ay) + c2 * (ay - by)) / d;
+      const uy = (a2 * (cxp - bx) + b2 * (ax - cxp) + c2 * (bx - ax)) / d;
+      const r2 = (ux - ax) * (ux - ax) + (uy - ay) * (uy - ay);
+      return { a, b, c, ux, uy, r2 };
+    }
+
+    let tris = [makeTri(N, N + 1, N + 2)];
+    const bad = [];
+    const edgeMap = new Map();
+
+    for (let p = 0; p < N; p++) {
+      const xp = px[p], yp = py[p];
+      bad.length = 0;
+      for (let ti = 0; ti < tris.length; ti++) {
+        const t = tris[ti];
+        if (t.r2 >= 0) {
+          const dx = xp - t.ux, dy = yp - t.uy;
+          if (dx * dx + dy * dy <= t.r2 * (1 + 1e-10)) bad.push(ti);
+        }
+      }
+      edgeMap.clear();
+      const stride = N + 4;
+      for (let k = 0; k < bad.length; k++) {
+        const t = tris[bad[k]];
+        const e1 = t.a < t.b ? t.a * stride + t.b : t.b * stride + t.a;
+        const e2 = t.b < t.c ? t.b * stride + t.c : t.c * stride + t.b;
+        const e3 = t.c < t.a ? t.c * stride + t.a : t.a * stride + t.c;
+        edgeMap.set(e1, (edgeMap.get(e1) || 0) + 1);
+        edgeMap.set(e2, (edgeMap.get(e2) || 0) + 1);
+        edgeMap.set(e3, (edgeMap.get(e3) || 0) + 1);
+      }
+      for (let k = bad.length - 1; k >= 0; k--) {
+        const idx = bad[k];
+        tris[idx] = tris[tris.length - 1];
+        tris.pop();
+      }
+      for (const [key, cnt] of edgeMap.entries()) {
+        if (cnt === 1) {
+          const u = Math.floor(key / stride);
+          const v = key - u * stride;
+          tris.push(makeTri(u, v, p));
+        }
+      }
+    }
+
+    const adj = Array.from({ length: N }, () => []);
+    const seen = new Set();
+    const stride = N + 1;
+    function addEdge(u, v) {
+      if (u >= N || v >= N) return;
+      const a = u < v ? u : v, b = u < v ? v : u;
+      const k = a * stride + b;
+      if (!seen.has(k)) {
+        seen.add(k);
+        adj[a].push(b);
+        adj[b].push(a);
+      }
+    }
+    for (let ti = 0; ti < tris.length; ti++) {
+      const t = tris[ti];
+      if (t.a < N && t.b < N && t.c < N) {
+        addEdge(t.a, t.b);
+        addEdge(t.b, t.c);
+        addEdge(t.c, t.a);
+      }
+    }
+    return adj;
+  }
+
+  // =========================================================================
+  // 2. Simulation State (Filella, Nadal, Sire, Kanso & Eloy 2018 PRL)
+  // =========================================================================
+  const TRAIL_LEN = 12;
+  const HIST_MAX = 300;
+  let state = {
+    N: 150,
+    I_align: 1.5,
+    I_noise: 0.28,
+    I_f: 0.010,
+    useFluid: true,
+    useTorque: true,
+    showStream: true,
+    showTrails: true,
+    showVoronoi: false,
+    followCam: true,
+    predatorMode: true,
+    paused: false,
+    t: 0,
+    stepCount: 0,
+    x: new Float64Array(0),
+    y: new Float64Array(0),
+    th: new Float64Array(0),
+    vx: new Float64Array(0),
+    vy: new Float64Array(0),
+    sp: new Float64Array(0),
+    Ux: new Float64Array(0),
+    Uy: new Float64Array(0),
+    Om: new Float64Array(0),
+    adj: [],
+    // Ring buffer for motion trails
+    trailX: [],
+    trailY: [],
+    trailHead: 0,
+    trailCount: 0,
+    // Camera
+    camX: 0,
+    camY: 0,
+    halfSpan: 7.4,
+    // Predator in world coordinates
+    predActive: false,
+    predDown: false,
+    predWX: 0,
+    predWY: 0,
+    // Order parameter history
+    histP: [],
+    histM: [],
+    histV: [],
+    curP: 0, curM: 0, curV: 1,
+  };
+
+  function randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  function initSchool(N, box = 11.5) {
+    state.N = N;
+    state.t = 0;
+    state.stepCount = 0;
+    state.x = new Float64Array(N);
+    state.y = new Float64Array(N);
+    state.th = new Float64Array(N);
+    state.vx = new Float64Array(N);
+    state.vy = new Float64Array(N);
+    state.sp = new Float64Array(N);
+    state.Ux = new Float64Array(N);
+    state.Uy = new Float64Array(N);
+    state.Om = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      state.x[i] = (Math.random() - 0.5) * box;
+      state.y[i] = (Math.random() - 0.5) * box;
+      state.th[i] = (Math.random() - 0.5) * 2 * Math.PI;
+      state.vx[i] = Math.cos(state.th[i]);
+      state.vy[i] = Math.sin(state.th[i]);
+      state.sp[i] = 1.0;
+    }
+    state.adj = computeVoronoiNeighbors(state.x, state.y, N);
+    state.trailX = Array.from({ length: TRAIL_LEN }, () => new Float32Array(N));
+    state.trailY = Array.from({ length: TRAIL_LEN }, () => new Float32Array(N));
+    state.trailHead = 0;
+    state.trailCount = 0;
+    state.camX = 0;
+    state.camY = 0;
+    state.histP.length = 0;
+    state.histM.length = 0;
+    state.histV.length = 0;
+    pushTrail();
+    updateOrderParams();
+  }
+
+  function pushTrail() {
+    const N = state.N;
+    const tx = state.trailX[state.trailHead];
+    const ty = state.trailY[state.trailHead];
+    for (let i = 0; i < N; i++) { tx[i] = state.x[i]; ty[i] = state.y[i]; }
+    state.trailHead = (state.trailHead + 1) % TRAIL_LEN;
+    if (state.trailCount < TRAIL_LEN) state.trailCount++;
+  }
+
+  function updateOrderParams() {
+    const { x, y, th, vx, vy, N } = state;
+    let cx = 0, cy = 0, sx = 0, sy = 0, mSum = 0, vSum = 0;
+    for (let i = 0; i < N; i++) { cx += x[i]; cy += y[i]; }
+    cx /= N; cy /= N;
+    for (let i = 0; i < N; i++) {
+      sx += Math.cos(th[i]);
+      sy += Math.sin(th[i]);
+      const sp = Math.hypot(vx[i], vy[i]);
+      state.sp[i] = sp;
+      vSum += sp;
+      const rx = x[i] - cx, ry = y[i] - cy;
+      const rm = Math.hypot(rx, ry);
+      if (rm > 1e-8 && sp > 1e-8) {
+        mSum += (rx * vy[i] - ry * vx[i]) / (rm * sp);
+      }
+    }
+    state.curP = Math.hypot(sx, sy) / N;
+    state.curM = Math.abs(mSum) / N;
+    state.curV = vSum / N;
+  }
+
+  function stepSchool(dt = 0.015) {
+    const N = state.N;
+    const { x, y, th, Ux, Uy, Om, vx, vy } = state;
+    if (state.stepCount % 3 === 0) {
+      state.adj = computeVoronoiNeighbors(x, y, N);
+    }
+
+    const cth = new Float64Array(N);
+    const sth = new Float64Array(N);
+    const c2th = new Float64Array(N);
+    const s2th = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      const c = Math.cos(th[i]), s = Math.sin(th[i]);
+      cth[i] = c; sth[i] = s;
+      c2th[i] = c * c - s * s;
+      s2th[i] = 2 * c * s;
+      Ux[i] = 0; Uy[i] = 0; Om[i] = 0;
+    }
+
+    // 1. Exact 2D Potential-Flow Dipole Drift & Torque (PRL Eqs. 3 & 5)
+    const If = state.useFluid ? state.I_f : 0.0;
+    if (If > 1e-6) {
+      const r0 = Math.sqrt(If / Math.PI);
+      const rc2 = (1.05 * r0) * (1.05 * r0);
+      const coeff = If / Math.PI;
+      const doTorque = state.useTorque;
+      for (let i = 0; i < N; i++) {
+        const xi = x[i], yi = y[i], c2i = c2th[i], s2i = s2th[i];
+        let uxi = 0, uyi = 0, wi = 0;
+        for (let j = 0; j < N; j++) {
+          if (j === i) continue;
+          const dx = xi - x[j], dy = yi - y[j];
+          const r2 = dx * dx + dy * dy;
+          if (r2 < 1e-14) continue;
+          const invR = 1.0 / Math.sqrt(r2);
+          const ca = dx * invR, sa = dy * invR;
+          const c2a = ca * ca - sa * sa;
+          const s2a = 2 * ca * sa;
+          const r2e = r2 + rc2;
+          const cj = cth[j], sj = sth[j];
+
+          const f2 = coeff / r2e;
+          uxi += f2 * (c2a * cj + s2a * sj);
+          uyi += f2 * (s2a * cj - c2a * sj);
+
+          if (doTorque) {
+            const c3a = ca * c2a - sa * s2a;
+            const s3a = sa * c2a + ca * s2a;
+            const cB = cj * c2i - sj * s2i;
+            const sB = sj * c2i + cj * s2i;
+            const f3 = (2 * coeff) / (r2e * Math.sqrt(r2e));
+            wi -= f3 * (s3a * cB - c3a * sB);
+          }
+        }
+        Ux[i] = uxi;
+        Uy[i] = uyi;
+        Om[i] = wi > 32 ? 32 : (wi < -32 ? -32 : wi);
+      }
+    }
+
+    // 2. Voronoi Behavioral Rules (PRL Eqs. 2 & 4) + Optional Predator Avoidance
+    const Ia = state.I_align;
+    const In = state.I_noise;
+    const sdt = Math.sqrt(dt);
+    const predOn = state.predatorMode && state.predActive;
+    const pwx = state.predWX, pwy = state.predWY;
+    const pRadius = state.predDown ? 4.4 : 3.2;
+    const pGain = state.predDown ? 26.0 : 14.0;
+
+    for (let i = 0; i < N; i++) {
+      const xi = x[i], yi = y[i], ci = cth[i], si = sth[i];
+      const nbrs = state.adj[i];
+      let num = 0, den = 0;
+      for (let k = 0; k < nbrs.length; k++) {
+        const j = nbrs[k];
+        const dx = x[j] - xi, dy = y[j] - yi;
+        const rho = Math.hypot(dx, dy);
+        if (rho < 1e-9) continue;
+        const cosT = (dx * ci + dy * si) / rho;
+        const sinT = (dy * ci - dx * si) / rho;
+        const w = 1.0 + cosT; // anisotropic rear blind spot
+        const sinPhi = sth[j] * ci - cth[j] * si;
+        num += (rho * sinT + Ia * sinPhi) * w;
+        den += w;
+      }
+      let beh = den > 1e-10 ? num / den : 0;
+
+      // Predator avoidance (short-range turn away from cursor)
+      let speedMul = 1.0;
+      if (predOn) {
+        const dx = xi - pwx, dy = yi - pwy;
+        const d = Math.hypot(dx, dy);
+        if (d < pRadius && d > 1e-6) {
+          const sinAway = (dy * ci - dx * si) / d;
+          const f = (1.0 - d / pRadius);
+          beh += pGain * f * f * (sinAway >= 0 ? Math.max(sinAway, 0.35) : Math.min(sinAway, -0.35));
+          speedMul = 1.0 + 0.55 * f;
+        }
+      }
+
+      const vxi = speedMul * ci + Ux[i];
+      const vyi = speedMul * si + Uy[i];
+      vx[i] = vxi;
+      vy[i] = vyi;
+      x[i] = xi + vxi * dt;
+      y[i] = yi + vyi * dt;
+      let nt = th[i] + (beh + Om[i]) * dt + In * sdt * randn();
+      if (nt > Math.PI) nt -= 2 * Math.PI;
+      else if (nt < -Math.PI) nt += 2 * Math.PI;
+      th[i] = nt;
+    }
+
+    // 3. Soft hard-core anti-overlap at 0.8 r0
+    if (If > 1e-6) {
+      const rmin = 0.8 * Math.sqrt(If / Math.PI);
+      const rmin2 = rmin * rmin;
+      for (let i = 0; i < N - 1; i++) {
+        for (let j = i + 1; j < N; j++) {
+          const dx = x[i] - x[j], dy = y[i] - y[j];
+          const d2 = dx * dx + dy * dy;
+          if (d2 < rmin2 && d2 > 1e-12) {
+            const d = Math.sqrt(d2);
+            const push = 0.5 * (rmin - d) / d;
+            x[i] += dx * push; y[i] += dy * push;
+            x[j] -= dx * push; y[j] -= dy * push;
+          }
+        }
+      }
+    }
+
+    state.t += dt;
+    state.stepCount++;
+  }
+
+  // =========================================================================
+  // 3. Canvas Rendering: Streamlines (Marching Squares) + Trails + Fish
+  // =========================================================================
+  const simCanvas = document.getElementById("simCanvas");
+  const ctx = simCanvas.getContext("2d");
+  const chartCanvas = document.getElementById("chartCanvas");
+  const cctx = chartCanvas.getContext("2d");
+
+  function resizeCanvas() {
+    const wrap = document.getElementById("canvasWrap");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    simCanvas.width = Math.round(w * dpr);
+    simCanvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const cw = chartCanvas.clientWidth || 380;
+    const ch = 156;
+    chartCanvas.width = Math.round(cw * dpr);
+    chartCanvas.height = Math.round(ch * dpr);
+    cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+
+  // Speed color helper: academic steel-blue -> ink -> crimson
+  const COLOR_STOPS = [
+    [0.00,  59, 110, 148],
+    [0.28,  30,  58,  95],
+    [0.46,  15,  23,  42],
+    [0.72, 158,  42,  43],
+    [1.00, 193,  18,  31],
+  ];
+  function speedRGB(v) {
+    let t = (v - 0.82) / (1.42 - 0.82);
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    for (let k = 0; k < COLOR_STOPS.length - 1; k++) {
+      const a = COLOR_STOPS[k], b = COLOR_STOPS[k + 1];
+      if (t <= b[0]) {
+        const f = (t - a[0]) / (b[0] - a[0]);
+        return [
+          Math.round(a[1] + f * (b[1] - a[1])),
+          Math.round(a[2] + f * (b[2] - a[2])),
+          Math.round(a[3] + f * (b[3] - a[3])),
+        ];
+      }
+    }
+    return [193, 18, 31];
+  }
+
+  // Reusable Marching Squares buffer for live dipole streamlines
+  const NX = 38, NY = 34;
+  const psiGrid = new Float32Array(NX * NY);
+
+  function drawStreamlines(W, H, x0, x1, y0, y1) {
+    const If = state.useFluid ? state.I_f : 0;
+    if (!state.showStream || If < 1e-6) return;
+    const N = state.N;
+    const { x, y, th } = state;
+    const cth = new Float32Array(N), sth = new Float32Array(N);
+    for (let j = 0; j < N; j++) { cth[j] = Math.cos(th[j]); sth[j] = Math.sin(th[j]); }
+
+    const rc2 = 4.5 * (If / Math.PI);
+    const coeff = If / Math.PI;
+    const dxG = (x1 - x0) / (NX - 1);
+    const dyG = (y1 - y0) / (NY - 1);
+    let maxAbs = 1e-6;
+
+    for (let iy = 0; iy < NY; iy++) {
+      const gy = y0 + iy * dyG;
+      const row = iy * NX;
+      for (let ix = 0; ix < NX; ix++) {
+        const gx = x0 + ix * dxG;
+        let psi = 0;
+        for (let j = 0; j < N; j++) {
+          const rx = gx - x[j], ry = gy - y[j];
+          psi += (ry * cth[j] - rx * sth[j]) / (rx * rx + ry * ry + rc2);
+        }
+        psi *= coeff;
+        psiGrid[row + ix] = psi;
+        const ap = Math.abs(psi);
+        if (ap > maxAbs) maxAbs = ap;
+      }
+    }
+
+    // Marching squares for 12 contour levels
+    const nLevels = 12;
+    const pLim = maxAbs * 0.62;
+    const sx = W / (x1 - x0);
+    const sy = H / (y1 - y0);
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.46)";
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+
+    for (let li = 0; li < nLevels; li++) {
+      const lv = -pLim + (2 * pLim * (li + 0.5)) / nLevels;
+      for (let iy = 0; iy < NY - 1; iy++) {
+        const r0 = iy * NX, r1 = r0 + NX;
+        const py0 = H - (iy * dyG) * sy;
+        const py1 = H - ((iy + 1) * dyG) * sy;
+        for (let ix = 0; ix < NX - 1; ix++) {
+          const v00 = psiGrid[r0 + ix] - lv;
+          const v10 = psiGrid[r0 + ix + 1] - lv;
+          const v11 = psiGrid[r1 + ix + 1] - lv;
+          const v01 = psiGrid[r1 + ix] - lv;
+          let idx = 0;
+          if (v00 > 0) idx |= 1;
+          if (v10 > 0) idx |= 2;
+          if (v11 > 0) idx |= 4;
+          if (v01 > 0) idx |= 8;
+          if (idx === 0 || idx === 15) continue;
+
+          const px0 = ix * dxG * sx;
+          const px1 = (ix + 1) * dxG * sx;
+          const pts = [];
+          if ((idx & 1) !== ((idx >> 1) & 1)) pts.push(px0 + (px1 - px0) * (v00 / (v00 - v10)), py0);
+          if (((idx >> 1) & 1) !== ((idx >> 2) & 1)) pts.push(px1, py0 + (py1 - py0) * (v10 / (v10 - v11)));
+          if (((idx >> 2) & 1) !== ((idx >> 3) & 1)) pts.push(px0 + (px1 - px0) * (v01 / (v01 - v11)), py1);
+          if (((idx >> 3) & 1) !== (idx & 1)) pts.push(px0, py0 + (py1 - py0) * (v00 / (v00 - v01)));
+
+          if (pts.length >= 4) {
+            ctx.moveTo(pts[0], pts[1]);
+            ctx.lineTo(pts[2], pts[3]);
+            if (pts.length === 8) {
+              ctx.moveTo(pts[4], pts[5]);
+              ctx.lineTo(pts[6], pts[7]);
+            }
+          }
+        }
+      }
+    }
+    ctx.stroke();
+  }
+
+  function renderArena() {
+    const wrap = document.getElementById("canvasWrap");
+    const W = wrap.clientWidth, H = wrap.clientHeight;
+    const N = state.N;
+    const { x, y, th, sp } = state;
+
+    // Smooth camera tracking of school median/centroid + auto-zoom slightly for large spreads
+    let cx = 0, cy = 0;
+    for (let i = 0; i < N; i++) { cx += x[i]; cy += y[i]; }
+    cx /= N; cy /= N;
+    if (state.followCam) {
+      state.camX += 0.10 * (cx - state.camX);
+      state.camY += 0.10 * (cy - state.camY);
+    }
+    let radSum = 0;
+    for (let i = 0; i < N; i++) radSum += Math.hypot(x[i] - cx, y[i] - cy);
+    const targetSpan = Math.max(5.6, Math.min(11.5, (radSum / N) * 2.25 + 1.8));
+    state.halfSpan += 0.03 * (targetSpan - state.halfSpan);
+
+    const aspect = W / H;
+    const halfY = state.halfSpan;
+    const halfX = halfY * aspect;
+    const x0 = state.camX - halfX, x1 = state.camX + halfX;
+    const y0 = state.camY - halfY, y1 = state.camY + halfY;
+    const toPX = (wx) => ((wx - x0) / (x1 - x0)) * W;
+    const toPY = (wy) => H - ((wy - y0) / (y1 - y0)) * H;
+
+    // Clear white canvas
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    // 1. World-space subtle moving grid (so forward speed is viscerally felt!)
+    const gStep = 2.0;
+    ctx.strokeStyle = "#f1f5f9";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = Math.floor(x0 / gStep) * gStep; gx <= x1; gx += gStep) {
+      const px = toPX(gx);
+      ctx.moveTo(px, 0); ctx.lineTo(px, H);
+    }
+    for (let gy = Math.floor(y0 / gStep) * gStep; gy <= y1; gy += gStep) {
+      const py = toPY(gy);
+      ctx.moveTo(0, py); ctx.lineTo(W, py);
+    }
+    ctx.stroke();
+
+    // 2. Live potential-flow dipole streamlines
+    drawStreamlines(W, H, x0, x1, y0, y1);
+
+    // 3. Optional Voronoi neighborhood network
+    if (state.showVoronoi) {
+      ctx.strokeStyle = "rgba(27, 73, 101, 0.14)";
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const nbrs = state.adj[i];
+        const xi = toPX(x[i]), yi = toPY(y[i]);
+        for (let k = 0; k < nbrs.length; k++) {
+          const j = nbrs[k];
+          if (j > i) {
+            ctx.moveTo(xi, yi);
+            ctx.lineTo(toPX(x[j]), toPY(y[j]));
+          }
+        }
+      }
+      ctx.stroke();
+    }
+
+    // 4. Fading motion trails
+    if (state.showTrails && state.trailCount > 1) {
+      const cnt = state.trailCount;
+      ctx.lineWidth = 1.15;
+      for (let i = 0; i < N; i++) {
+        const rgb = speedRGB(sp[i]);
+        ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.22)`;
+        ctx.beginPath();
+        for (let k = 0; k < cnt; k++) {
+          const idx = (state.trailHead - cnt + k + TRAIL_LEN) % TRAIL_LEN;
+          const px = toPX(state.trailX[idx][i]);
+          const py = toPY(state.trailY[idx][i]);
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // 5. Sleek vector fish silhouettes
+    const pxPerUnit = W / (x1 - x0);
+    const fScale = Math.max(8.5, Math.min(15.5, 0.42 * pxPerUnit));
+    for (let i = 0; i < N; i++) {
+      const px = toPX(x[i]), py = toPY(y[i]);
+      if (px < -20 || px > W + 20 || py < -20 || py > H + 20) continue;
+      const rgb = speedRGB(sp[i]);
+      ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(-th[i]); // canvas y is downward
+      ctx.beginPath();
+      ctx.moveTo( 0.56 * fScale,  0);
+      ctx.quadraticCurveTo(0.20 * fScale,  0.22 * fScale, -0.58 * fScale,  0);
+      ctx.quadraticCurveTo(0.20 * fScale, -0.22 * fScale,  0.56 * fScale,  0);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 6. Predator visual indicator if active
+    if (state.predatorMode && state.predActive) {
+      const ppx = toPX(state.predWX), ppy = toPY(state.predWY);
+      const prPx = (state.predDown ? 4.4 : 3.2) * pxPerUnit;
+      ctx.save();
+      ctx.strokeStyle = state.predDown ? "rgba(158,27,30,0.45)" : "rgba(158,27,30,0.22)";
+      ctx.fillStyle = state.predDown ? "rgba(158,27,30,0.08)" : "rgba(158,27,30,0.035)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(ppx, ppy, prPx, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#9E1B1E";
+      ctx.beginPath();
+      ctx.arc(ppx, ppy, state.predDown ? 6.5 : 4.5, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function renderChart() {
+    const W = chartCanvas.clientWidth || 380, H = 156;
+    const padL = 34, padR = 10, padT = 12, padB = 20;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    cctx.fillStyle = "#ffffff";
+    cctx.fillRect(0, 0, W, H);
+
+    // Horizontal grid (0.0, 0.5, 1.0, 1.3)
+    const yMin = 0.0, yMax = 1.35;
+    const toY = (v) => padT + ph * (1 - (v - yMin) / (yMax - yMin));
+    cctx.font = "10.5px ui-monospace, Menlo, monospace";
+    cctx.fillStyle = "#64748b";
+    cctx.textAlign = "right";
+    cctx.textBaseline = "middle";
+    for (const gv of [0.0, 0.5, 1.0, 1.3]) {
+      const py = toY(gv);
+      cctx.strokeStyle = gv === 1.0 ? "#94a3b8" : "#f1f5f9";
+      cctx.lineWidth = gv === 1.0 ? 1.1 : 1.0;
+      if (gv === 1.0) cctx.setLineDash([4, 3]); else cctx.setLineDash([]);
+      cctx.beginPath(); cctx.moveTo(padL, py); cctx.lineTo(W - padR, py); cctx.stroke();
+      cctx.fillText(gv.toFixed(1), padL - 5, py);
+    }
+    cctx.setLineDash([]);
+
+    const n = state.histP.length;
+    if (n < 2) return;
+    function plotLine(arr, color, lw) {
+      cctx.strokeStyle = color;
+      cctx.lineWidth = lw;
+      cctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const px = padL + (i / (HIST_MAX - 1)) * pw;
+        const py = toY(Math.max(yMin, Math.min(yMax, arr[i])));
+        if (i === 0) cctx.moveTo(px, py); else cctx.lineTo(px, py);
+      }
+      cctx.stroke();
+    }
+    plotLine(state.histP, "#1B4965", 1.8);
+    plotLine(state.histM, "#9E1B1E", 1.8);
+    plotLine(state.histV, "#0f172a", 2.0);
+  }
+
+  // =========================================================================
+  // 4. UI Bindings, Presets & Mouse Predator Interaction
+  // =========================================================================
+  const elP = document.getElementById("valP");
+  const elM = document.getElementById("valM");
+  const elV = document.getElementById("valV");
+  const elT = document.getElementById("valT");
+  const elBadge = document.getElementById("phaseBadge");
+
+  const slN = document.getElementById("slN"), outN = document.getElementById("outN");
+  const slIa = document.getElementById("slIa"), outIa = document.getElementById("outIa");
+  const slIn = document.getElementById("slIn"), outIn = document.getElementById("outIn");
+  const slIf = document.getElementById("slIf"), outIf = document.getElementById("outIf");
+  const chkFluid = document.getElementById("chkFluid");
+  const chkTorque = document.getElementById("chkTorque");
+  const chkStream = document.getElementById("chkStream");
+  const chkTrails = document.getElementById("chkTrails");
+  const chkVoronoi = document.getElementById("chkVoronoi");
+  const chkFollow = document.getElementById("chkFollow");
+
+  function syncSlidersToUI() {
+    slN.value = state.N; outN.textContent = state.N;
+    slIa.value = state.I_align; outIa.textContent = state.I_align.toFixed(2);
+    slIn.value = state.I_noise; outIn.textContent = state.I_noise.toFixed(2);
+    slIf.value = state.I_f; outIf.textContent = state.I_f.toFixed(3);
+    chkFluid.checked = state.useFluid;
+    chkTorque.checked = state.useTorque;
+  }
+
+  function updateHUD() {
+    const P = state.curP, M = state.curM, V = state.curV;
+    elP.textContent = P.toFixed(2);
+    elM.textContent = M.toFixed(2);
+    elV.textContent = V.toFixed(2);
+    elV.className = V > 1.04 ? "boost" : "";
+    elT.textContent = state.t.toFixed(1);
+
+    let cls = "swarming", txt = "涌现相：无序集群 Swarming";
+    if (P >= 0.5 && M >= 0.38) {
+      cls = "turning"; txt = "涌现相：集体转向 Turning（流体新相）";
+    } else if (M >= 0.40) {
+      cls = "milling"; txt = "涌现相：鱼群大漩涡 Milling";
+    } else if (P >= 0.50) {
+      cls = "schooling"; txt = "涌现相：定向鱼群 Schooling";
+    }
+    elBadge.className = "phase-pill " + cls;
+    elBadge.textContent = txt;
+  }
+
+  const PRESETS = {
+    swarming:  { N: 130, Ia: 0.5, In: 0.80, If: 0.010, box: 12.0 },
+    schooling: { N: 140, Ia: 9.0, In: 0.45, If: 0.010, box: 11.5 },
+    milling:   { N: 150, Ia: 1.5, In: 0.28, If: 0.010, box: 11.0 },
+    turning:   { N: 130, Ia: 3.8, In: 0.15, If: 0.012, box: 10.5 },
+    hero200:   { N: 200, Ia: 1.8, In: 0.22, If: 0.010, box: 10.5 },
+  };
+
+  document.querySelectorAll("button[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("button[data-preset]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const p = PRESETS[btn.dataset.preset];
+      state.I_align = p.Ia;
+      state.I_noise = p.In;
+      state.I_f = p.If;
+      state.useFluid = true;
+      state.useTorque = true;
+      initSchool(p.N, p.box);
+      syncSlidersToUI();
+    });
+  });
+
+  slN.addEventListener("input", () => {
+    const n = parseInt(slN.value, 10);
+    outN.textContent = n;
+    initSchool(n, 11.0);
+  });
+  slIa.addEventListener("input", () => {
+    state.I_align = parseFloat(slIa.value);
+    outIa.textContent = state.I_align.toFixed(2);
+  });
+  slIn.addEventListener("input", () => {
+    state.I_noise = parseFloat(slIn.value);
+    outIn.textContent = state.I_noise.toFixed(2);
+  });
+  slIf.addEventListener("input", () => {
+    state.I_f = parseFloat(slIf.value);
+    outIf.textContent = state.I_f.toFixed(3);
+    if (state.I_f === 0) { state.useFluid = false; chkFluid.checked = false; }
+    else { state.useFluid = true; chkFluid.checked = true; }
+  });
+
+  chkFluid.addEventListener("change", () => {
+    state.useFluid = chkFluid.checked;
+    if (state.useFluid && state.I_f === 0) { state.I_f = 0.010; syncSlidersToUI(); }
+  });
+  chkTorque.addEventListener("change", () => { state.useTorque = chkTorque.checked; });
+  chkStream.addEventListener("change", () => { state.showStream = chkStream.checked; });
+  chkTrails.addEventListener("change", () => { state.showTrails = chkTrails.checked; });
+  chkVoronoi.addEventListener("change", () => { state.showVoronoi = chkVoronoi.checked; });
+  chkFollow.addEventListener("change", () => { state.followCam = chkFollow.checked; });
+
+  const btnPause = document.getElementById("btnPause");
+  btnPause.addEventListener("click", () => {
+    state.paused = !state.paused;
+    btnPause.textContent = state.paused ? "继续运行" : "暂停";
+    btnPause.classList.toggle("active", state.paused);
+  });
+  document.getElementById("btnReset").addEventListener("click", () => {
+    initSchool(state.N, 11.0);
+  });
+
+  const btnPred = document.getElementById("btnPredMode");
+  btnPred.addEventListener("click", () => {
+    state.predatorMode = !state.predatorMode;
+    btnPred.textContent = state.predatorMode ? "捕食者交互：开" : "捕食者交互：关";
+    btnPred.classList.toggle("active", state.predatorMode);
+    document.getElementById("canvasWrap").style.cursor = state.predatorMode ? "crosshair" : "default";
+  });
+
+  document.getElementById("btnBreakout").addEventListener("click", () => {
+    // Trigger symmetry breaking from vortex -> polarized schooling!
+    state.I_align = 13.5;
+    state.I_noise = 0.36;
+    syncSlidersToUI();
+  });
+  document.getElementById("btnDryCompare").addEventListener("click", () => {
+    state.useFluid = !state.useFluid;
+    chkFluid.checked = state.useFluid;
+  });
+
+  // Pointer events on arena canvas -> world coordinates for predator
+  function setPredFromEvent(e) {
+    const rect = simCanvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const W = rect.width, H = rect.height;
+    const halfY = state.halfSpan;
+    const halfX = halfY * (W / H);
+    state.predWX = (state.camX - halfX) + (px / W) * (2 * halfX);
+    state.predWY = (state.camY + halfY) - (py / H) * (2 * halfY);
+    state.predActive = true;
+  }
+  simCanvas.addEventListener("pointermove", setPredFromEvent);
+  simCanvas.addEventListener("pointerdown", (e) => { state.predDown = true; setPredFromEvent(e); });
+  window.addEventListener("pointerup", () => { state.predDown = false; });
+  simCanvas.addEventListener("pointerleave", () => { state.predActive = false; state.predDown = false; });
+
+  // =========================================================================
+  // 5. Animation Loop
+  // =========================================================================
+  let frameCounter = 0, lastFpsTime = performance.now();
+  const fpsEl = document.getElementById("fpsLabel");
+
+  function tick(now) {
+    if (!state.paused) {
+      for (let s = 0; s < 3; s++) stepSchool(0.014);
+      pushTrail();
+      updateOrderParams();
+      state.histP.push(state.curP);
+      state.histM.push(state.curM);
+      state.histV.push(state.curV);
+      if (state.histP.length > HIST_MAX) {
+        state.histP.shift(); state.histM.shift(); state.histV.shift();
+      }
+      updateHUD();
+      renderChart();
+    }
+    renderArena();
+
+    frameCounter++;
+    if (now - lastFpsTime >= 600) {
+      const fps = Math.round((frameCounter * 1000) / (now - lastFpsTime));
+      fpsEl.textContent = fps + " FPS";
+      frameCounter = 0;
+      lastFpsTime = now;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Boot with Milling vortex preset
+  resizeCanvas();
+  initSchool(150, 11.0);
+  syncSlidersToUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

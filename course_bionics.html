@@ -62,6 +62,7 @@
       <a class="dl-btn" href="teaching/fluid-biomimetics/waterlily_labs.zip" download>&#8681; 一键打包下载全部实验代码 (waterlily_labs.zip)</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/lift_potential_theory.html" target="_blank">&#9733; 从 NS 方程到机翼升力：势流与共形变换交互教程</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/naca4_viewer.html" target="_blank">&#9881; NACA 4 位数翼型在线交互展示 (m / p / t)</a>
+      <a class="dl-btn" href="teaching/fluid-biomimetics/fish_school_emergence.html" target="_blank">&#9733; 鱼群集体涌现与势流偶极子交互实验 (200 尾鱼)</a>
     </p>
 
     <h4 style="margin-top:22px;font-size:15.5px;font-weight:600;">课程文件列表（单独下载）</h4>
@@ -103,6 +104,16 @@
           <td><a href="teaching/fluid-biomimetics/fish_lab.jl" download><strong>fish_lab.jl</strong></a></td>
           <td>第 2 讲拓展：仿生鱼游</td>
           <td>复用 <code>FoilLab.jl</code>，切换为鱼体行波摆动 <code>SwimmingMotion</code>，通过 <code>try_fish(f=...)</code> 与 <code>sweep_fish(...)</code> 改变摆尾频率，观察从阻力尾流到推力射流的转变。</td>
+        </tr>
+        <tr>
+          <td><a href="teaching/fluid-biomimetics/fish_school_emergence.html" target="_blank"><strong>鱼群涌现交互实验</strong></a></td>
+          <td>集体涌现专题</td>
+          <td>复现 Eva Kanso 团队 <em>PRL</em> (2018) 势流偶极子鱼群模型：实时拖动 <code>I∥ / Iₙ / I_f</code> 观察 200 尾鱼从混沌自发涌现漩涡、定向鱼群、集体转向与捕食者闪避。</td>
+        </tr>
+        <tr>
+          <td><a href="teaching/fluid-biomimetics/kanso_fish_school.jl" download><strong>kanso_fish_school.jl</strong></a></td>
+          <td>集体涌现源码</td>
+          <td>零第三方依赖纯 Julia 实现 Eva Kanso <em>PRL</em> (2018) 鱼群模型（精确 Voronoi 邻域 + 势流偶极子漂移与诱导转矩），<code>julia kanso_fish_school.jl</code> 直接运行。</td>
         </tr>
         <tr>
           <td><a href="teaching/fluid-biomimetics/optimize_lab.jl" download><strong>optimize_lab.jl</strong></a></td>
