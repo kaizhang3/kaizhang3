@@ -61,6 +61,8 @@
     <p style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
       <a class="dl-btn" href="teaching/fluid-biomimetics/waterlily_labs.zip" download>&#8681; 一键打包下载全部实验代码 (waterlily_labs.zip)</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/student_airfoil_opt.jl" download>&#8681; 4 参数翼型 + 攻角多算法优化擂台 (student_airfoil_opt.jl)</a>
+      <a class="dl-btn" href="teaching/fluid-biomimetics/gradient_demo.html" target="_blank">&#9733; 传统梯度法六大算例与失效边界交互演示</a>
+      <a class="dl-btn" href="teaching/fluid-biomimetics/particle_life_demo.html" target="_blank">&#9733; Particle Life 交互实验台 (双粒子受力 &rarr; 千粒子涌现)</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/multimodal_opt_arena.html" target="_blank">&#9733; 二维多峰地形与六类优化算法性能对比交互实验</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/lift_potential_theory.html" target="_blank">&#9733; 从 NS 方程到机翼升力：势流与共形变换交互教程</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/naca4_viewer.html" target="_blank">&#9881; NACA 4 位数翼型在线交互展示 (m / p / t)</a>
@@ -116,6 +118,16 @@
           <td><a href="teaching/fluid-biomimetics/kanso_fish_school.jl" download><strong>kanso_fish_school.jl</strong></a></td>
           <td>集体涌现源码</td>
           <td>零第三方依赖纯 Julia 实现 Eva Kanso <em>PRL</em> (2018) 鱼群模型（精确 Voronoi 邻域 + 势流偶极子漂移与诱导转矩），<code>julia kanso_fish_school.jl</code> 直接运行。</td>
+        </tr>
+        <tr>
+          <td><a href="teaching/fluid-biomimetics/gradient_demo.html" target="_blank"><strong>传统梯度法交互演示台</strong></a></td>
+          <td>第 3 讲：梯度原理与缺陷</td>
+          <td>与课件同源的六大交互算例：一维抛物线学习率稳定与发散、狭长峡谷锯齿与动量/牛顿法、一维多峰局部陷阱、二维吸引盆地与高维成功率雪崩、鞍点滞留与零梯度高原、带噪 CFD 有限差分失效（支持直接点击或拖拽起点观察演化轨迹）。</td>
+        </tr>
+        <tr>
+          <td><a href="teaching/fluid-biomimetics/particle_life_demo.html" target="_blank"><strong>Particle Life 交互实验台</strong></a></td>
+          <td>第 3 讲：自组织与群体涌现</td>
+          <td>复现课程代码 <code>plife_Forces.m</code> 分段成对力函数，按粒子规模 <code>N = 2 &rarr; 12 &rarr; 90 &rarr; 800</code> 四阶段递进：直观对比对称保守力下的“局部势阱冻死”与非对称交互（<code>a<sub>ij</sub> &ne; a<sub>ji</sub></code>）涌现出的游走滑翔体、原初细胞膜及全局探索活力。</td>
         </tr>
         <tr>
           <td><a href="teaching/fluid-biomimetics/multimodal_opt_arena.html" target="_blank"><strong>二维多峰优化交互擂台</strong></a></td>
@@ -325,7 +337,7 @@ watch_single_algo(:pso; budget=100, seed=2026, frame_pause=0.10)</pre>
         <tr>
           <td><code>ACO-R / PSO / GA</code>（仿生群体）</td>
           <td>归档高斯采样 / 双记忆牵引 / 交叉变异</td>
-          <td>无需梯度即可跨越失速陷阱，自发向<strong>中等攻角（<code>α ≈ 8°–10°</code>）+ 中后弯薄翼</strong>高升阻比甜点区富集。</td>
+          <td>无需梯度即可跨越失速陷阱，自发向<strong>温和附着攻角（<code>α ≈ 6°–7°</code>）+ 薄微弯翼型</strong>高升阻比甜点区富集。</td>
         </tr>
         <tr>
           <td><code>GP-BO</code>（高斯过程贝叶斯代理）</td>

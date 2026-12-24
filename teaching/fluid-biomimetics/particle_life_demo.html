@@ -1,0 +1,2291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Particle Life 交互实验台：从双粒子受力到千粒子群体涌现 | 工程结构与仿生</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #fafafa;
+    --card-alt: #f8fafc;
+    --ink: #111827;
+    --body: #1f2937;
+    --muted: #526071;
+    --border: #dfe4ea;
+    --border-strong: #cbd5e1;
+    --red: #9E1B1E;
+    --red-bright: #CC0000;
+    --red-soft: #fef2f2;
+    --blue: #1F5A99;
+    --blue-soft: #eff6ff;
+    --green: #1D7A46;
+    --ochre: #D96B00;
+    --purple: #6D28D9;
+    --slate: #64748B;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--body);
+    font-family: "Source Han Serif SC", "Source Han Serif", "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+    font-size: 14.5px;
+    line-height: 1.58;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 10px 18px 24px;
+  }
+
+  .top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.6px;
+    color: var(--muted);
+  }
+  .top-nav .course-tag {
+    color: var(--red);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .kbd-hint { font-size: 12px; color: var(--slate); }
+  kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--ink);
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+  }
+
+  .hero-header {
+    background: #f4f4f5;
+    border-left: 4px solid var(--red-bright);
+    padding: 8px 15px;
+    border-radius: 4px;
+    margin-bottom: 9px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+  }
+  .hero-header h1 {
+    margin: 0;
+    font-size: 19.5px;
+    font-weight: 700;
+    color: var(--red-bright);
+  }
+  .hero-header .subtitle {
+    margin: 0;
+    font-size: 13px;
+    color: #374151;
+  }
+
+  /* 4 Progressive Pedagogical Stage Tabs */
+  .stage-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 920px) {
+    .stage-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .stage-tab {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 8px 11px;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stage-tab:hover {
+    border-color: var(--red);
+    background: var(--red-soft);
+  }
+  .stage-tab .tab-id {
+    font-size: 11.4px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .stage-tab .tab-name {
+    font-size: 13.8px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .stage-tab.active {
+    background: var(--red);
+    border-color: var(--red);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(158, 27, 30, 0.18);
+  }
+  .stage-tab.active .tab-id,
+  .stage-tab.active .tab-name { color: #ffffff; }
+
+  /* Formula & Stage Guide Banner */
+  .eq-banner {
+    background: #fafafa;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    font-size: 13px;
+  }
+  .eq-formula {
+    color: var(--ink);
+    font-size: 13.2px;
+  }
+  .eq-formula i { font-family: "STIXGeneral", "Times New Roman", Georgia, serif; }
+  .hl { color: var(--red-bright); font-weight: 700; }
+  .stage-tip {
+    color: #334155;
+    font-size: 12.4px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    padding: 2px 9px;
+    border-radius: 4px;
+  }
+
+  /* Preset & Control Toolbar */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 7px 11px;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 9px;
+  }
+  .preset-group, .action-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .bar-label {
+    font-size: 12.6px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-right: 2px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12.6px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .btn:hover {
+    border-color: var(--red);
+    color: var(--red);
+    background: var(--red-soft);
+  }
+  .btn.active {
+    background: var(--red);
+    border-color: var(--red);
+    color: #ffffff;
+  }
+  .btn.primary {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #ffffff;
+  }
+  .btn.primary:hover {
+    background: #334155;
+    border-color: #334155;
+    color: #ffffff;
+  }
+  .btn.accent {
+    border-color: var(--red-bright);
+    color: var(--red-bright);
+    background: #fff5f5;
+  }
+  .btn.accent:hover {
+    background: var(--red-bright);
+    color: #ffffff;
+  }
+
+  /* Main 2-Column Workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.48fr) minmax(350px, 0.92fr);
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 1040px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #f8f9fa;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.2px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .card-meta {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .arena-wrap {
+    position: relative;
+    width: 100%;
+    background: #ffffff;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    user-select: none;
+  }
+  #arenaCanvas {
+    height: 536px;
+    cursor: grab;
+  }
+  #arenaCanvas:active { cursor: grabbing; }
+
+  .arena-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 6px 12px;
+    background: #fafafa;
+    border-top: 1px solid var(--border);
+    font-size: 12.2px;
+    color: var(--muted);
+  }
+  .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .toggle-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    color: var(--body);
+    font-weight: 600;
+  }
+
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Sliders Panel */
+  .controls-body {
+    padding: 8px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .global-sliders-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+  }
+  .slider-row {
+    display: grid;
+    grid-template-columns: 118px minmax(0, 1fr) 48px;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.4px;
+  }
+  .global-sliders-grid .slider-row {
+    grid-template-columns: 74px minmax(0, 1fr) 52px;
+    font-size: 12px;
+  }
+  .slider-row label {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .slider-row input[type="range"] {
+    width: 100%;
+    accent-color: var(--red-bright);
+    cursor: pointer;
+  }
+  .slider-val {
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.4px;
+    font-weight: 700;
+    color: var(--red);
+  }
+
+  /* Pairwise Force Sliders (highlighted for Stage 1 & 2) */
+  .pair-sliders {
+    background: #fffafa;
+    border: 1px solid #f3d4d4;
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .pair-sliders-title {
+    font-size: 12.3px;
+    font-weight: 700;
+    color: var(--red);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Matrix Editor */
+  .matrix-box {
+    padding: 10px 12px;
+  }
+  .matrix-grid {
+    display: grid;
+    gap: 4px;
+    margin-top: 4px;
+    user-select: none;
+  }
+  .mat-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.8px;
+    font-weight: 700;
+    color: var(--muted);
+    gap: 4px;
+  }
+  .dot-badge {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.2);
+  }
+  .mat-cell {
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    height: 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.4px;
+    font-weight: 700;
+    cursor: ns-resize;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .mat-cell:hover {
+    border-color: var(--ink);
+    z-index: 2;
+  }
+  .mat-cell.selected {
+    outline: 2px solid var(--ink);
+    outline-offset: 0px;
+  }
+  .matrix-help {
+    margin-top: 5px;
+    font-size: 11.4px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  #forceCanvas { height: 156px; }
+  #speedCanvas { height: 96px; }
+
+  .insight-strip {
+    margin-top: 9px;
+    padding: 8px 13px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    border-radius: 5px;
+    font-size: 13px;
+    color: #1e293b;
+  }
+  .insight-strip strong { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top-nav">
+    <div>
+      <a href="../../course_bionics.html" style="color:var(--red);font-weight:700;text-decoration:none;">&larr; 返回《工程结构与仿生》课程页</a>
+      &nbsp;&middot;&nbsp;
+      <span class="course-tag">仿生与优化算法</span>
+      <span> — 群体自组织与涌现桥梁：Particle Life 渐进式物理实验台</span>
+    </div>
+    <div class="kbd-hint">
+      快捷键：<kbd>1</kbd>–<kbd>4</kbd> 切换粒子规模阶段 · <kbd>Space</kbd> 播放/暂停 · <kbd>R</kbd> 重置当前实验 · 鼠标可直接拖拽粒子与矩阵数值
+    </div>
+  </div>
+
+  <header class="hero-header">
+    <h1>Particle Life：从双粒子成对作用力到千粒子宏观涌现</h1>
+    <p class="subtitle">严格复现课程代码 <code>plife_Forces.m</code> 分段力函数 · 逐级放大粒子数 <i>N</i> = 2 &rarr; 12 &rarr; 90 &rarr; 800</p>
+  </header>
+
+  <!-- 4 Progressive Stages -->
+  <nav class="stage-tabs" id="stageTabs">
+    <button class="stage-tab active" data-stage="1">
+      <span class="tab-id">阶段 1 · N = 2（双粒子微观解剖）</span>
+      <span class="tab-name">力随距离变化：锁定、推散与追逃</span>
+    </button>
+    <button class="stage-tab" data-stage="2">
+      <span class="tab-id">阶段 2 · N = 3 ~ 16（少体基元）</span>
+      <span class="tab-name">三角循环追逐环、小晶格与微滑翔头</span>
+    </button>
+    <button class="stage-tab" data-stage="3">
+      <span class="tab-id">阶段 3 · N = 60 ~ 160（团簇分化）</span>
+      <span class="tab-name">对称势阱冻死 vs 非对称活细胞游走</span>
+    </button>
+    <button class="stage-tab" data-stage="4">
+      <span class="tab-id">阶段 4 · N = 400 ~ 1200（宏观涌现）</span>
+      <span class="tab-name">蠕虫链、原初细胞膜与千粒子相变</span>
+    </button>
+  </nav>
+
+  <!-- Formula Banner -->
+  <div class="eq-banner">
+    <div class="eq-formula">
+      归一化距离 <i>r</i> = <i>d</i> / <i>r</i><sub>max</sub>：&emsp;
+      近距硬排斥 (<i>r</i> &lt; <i>&beta;</i>) <i>F</i> = <i>r</i>/<i>&beta;</i> &minus; 1 &isin; [&minus;1, 0)；&emsp;
+      中距交互 (<i>&beta;</i> &le; <i>r</i> &lt; 1) <span class="hl"><i>F</i> = <i>a<sub>ij</sub></i> (1 &minus; |2<i>r</i> &minus; 1 &minus; <i>&beta;</i>| / (1 &minus; <i>&beta;</i>))</span>；&emsp;
+      远距 (<i>r</i> &ge; 1) <i>F</i> = 0
+    </div>
+    <div class="stage-tip" id="stageHint">拖拽画布中的红/蓝粒子改变间距，右侧力曲线实时显示当前工作点！</div>
+  </div>
+
+  <!-- Presets & Quick Actions -->
+  <div class="toolbar">
+    <div class="preset-group" id="presetBar"></div>
+    <div class="action-group">
+      <button class="btn primary" id="btnPlayPause">暂停 (Space)</button>
+      <button class="btn" id="btnStep">单步</button>
+      <button class="btn" id="btnReset">重置位置 (R)</button>
+      <button class="btn accent" id="btnSymmetrize" title="将矩阵变为 (A + A^T)/2，观察保守势能下群体迅速冻结在局部极小值">一键对称化冻死</button>
+      <button class="btn" id="btnTheme">切换暗底荧光</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left: Simulation Arena -->
+    <div class="card">
+      <div class="card-header">
+        <span id="arenaTitle">粒子运动实时画布（可直接用鼠标拖拽粒子改变间距）</span>
+        <span class="card-meta" id="arenaStats">N = 2 | r = 0.55 | FPS = 60</span>
+      </div>
+      <div class="arena-wrap">
+        <canvas id="arenaCanvas"></canvas>
+      </div>
+      <div class="arena-footer">
+        <div class="toggle-row">
+          <label><input type="checkbox" id="chkRadii" checked /> 显示感知圈 <i>r</i><sub>max</sub> 与排斥核 <i>&beta;</i></label>
+          <label><input type="checkbox" id="chkVectors" checked /> 显示实时合力矢量箭头</label>
+          <label><input type="checkbox" id="chkTrails" checked /> 显示运动尾迹</label>
+          <label><input type="checkbox" id="chkWrap" checked /> 周期穿墙边界（无缝追逐）</label>
+        </div>
+        <span id="pairLiveReadout" style="font-family:ui-monospace,Menlo,monospace;font-weight:700;color:#9E1B1E;"></span>
+      </div>
+    </div>
+
+    <!-- Right: Force Curve + Parameters + Matrix + Kinetic Activity -->
+    <div class="right-col">
+      <!-- 1. Piecewise Force Curve F(r) -->
+      <div class="card">
+        <div class="card-header">
+          <span>分段成对作用力曲线 <i>F</i>(<i>r</i>)（<code>plife_Forces.m</code>）</span>
+          <span class="card-meta" id="forcePairLabel">当前观测：红 A &harr; 蓝 B</span>
+        </div>
+        <canvas id="forceCanvas"></canvas>
+      </div>
+
+      <!-- 2. Sliders & Interaction Matrix -->
+      <div class="card">
+        <div class="card-header">
+          <span>粒子规模与相互作用力参数调控</span>
+          <span class="card-meta" id="speciesCountLabel">2 物种</span>
+        </div>
+        <div class="controls-body">
+          <!-- Direct Pair Sliders for instant teaching in N=2 / small N -->
+          <div class="pair-sliders" id="pairSlidersBox">
+            <div class="pair-sliders-title" style="gap:6px;flex-wrap:wrap;">
+              <span id="pairTitleText">异种作用系数（正=吸引，负=排斥）</span>
+              <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
+                <label style="font-size:11.4px;color:#334155;cursor:pointer;display:inline-flex;align-items:center;gap:3px;" title="勾选后拖动第一个滑块自动令反向系数取相反数，直观演示追逃巡航速度与方向反转">
+                  <input type="checkbox" id="chkAntiLink" /> 追逃反对称联动
+                </label>
+                <button class="btn" id="btnFlipAsym" style="padding:2px 7px;font-size:11.4px;white-space:nowrap;">一键红追蓝逃</button>
+              </div>
+            </div>
+            <div class="slider-row">
+              <label id="lblAij">红受蓝力 <i>a</i><sub>红&larr;蓝</sub></label>
+              <input type="range" id="rngAij" min="-1" max="1" step="0.05" value="0.80" />
+              <span class="slider-val" id="valAij">+0.80</span>
+            </div>
+            <div class="slider-row">
+              <label id="lblAji">蓝受红力 <i>a</i><sub>蓝&larr;红</sub></label>
+              <input type="range" id="rngAji" min="-1" max="1" step="0.05" value="0.80" />
+              <span class="slider-val" id="valAji">+0.80</span>
+            </div>
+          </div>
+
+          <div class="global-sliders-grid">
+            <div class="slider-row">
+              <label>粒子数 <i>N</i></label>
+              <input type="range" id="rngN" min="2" max="1200" step="1" value="2" />
+              <span class="slider-val" id="valN">2</span>
+            </div>
+            <div class="slider-row">
+              <label>排斥核 <i>&beta;</i></label>
+              <input type="range" id="rngBeta" min="0.12" max="0.55" step="0.02" value="0.30" />
+              <span class="slider-val" id="valBeta">0.30</span>
+            </div>
+            <div class="slider-row">
+              <label>视野 <i>r</i><sub>max</sub></label>
+              <input type="range" id="rngRmax" min="50" max="240" step="5" value="175" />
+              <span class="slider-val" id="valRmax">175px</span>
+            </div>
+            <div class="slider-row">
+              <label>力强增益</label>
+              <input type="range" id="rngForce" min="0.3" max="2.5" step="0.1" value="1.0" />
+              <span class="slider-val" id="valForce">1.0&times;</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interaction Matrix Grid -->
+        <div class="matrix-box" style="border-top:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:12.5px;font-weight:700;color:var(--ink);">物种交互矩阵 <i>A</i> = [<i>a<sub>ij</sub></i>] &isin; [&minus;1, +1]（行 <i>i</i> 受列 <i>j</i> 作用）</span>
+            <button class="btn" id="btnRandMat" style="padding:2px 8px;font-size:11.5px;">随机非对称矩阵</button>
+          </div>
+          <div id="matrixGrid" class="matrix-grid"></div>
+          <div class="matrix-help">
+            <span>提示：点击格子切换上方力曲线观测对；<b>按住格子上下拖动</b>或<b>右键反向</b>可实时改数值</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Collective Kinetic Activity Curve -->
+      <div class="card">
+        <div class="card-header">
+          <span>群体平均运动速率 &langle;||<i>v<sub>i</sub></i>||&rangle;(<i>t</i>)（判别“局部冻死” vs “持续探索”）</span>
+          <span class="card-meta" id="speedReadout">0.00</span>
+        </div>
+        <canvas id="speedCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight-strip" id="insightBox">
+    <strong>本阶段课堂看点：</strong>先看最简单的两颗粒子——当 <i>a</i><sub>红&larr;蓝</sub> 与 <i>a</i><sub>蓝&larr;红</sub> 同为正值（对称相吸）时，两粒子靠近到 <i>r</i> = <i>&beta;</i> 处即被近距硬排斥力顶住，合力归零而彻底静止（恰如梯度下降落入局部势阱）；一旦将蓝受红力改为负值（红追蓝、蓝躲红），作用力与反作用力不再抵消，双粒子立刻涌现出永不停歇的自推进巡航！
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // Publication-grade species palette (light & dark canvas friendly)
+  const SPECIES_INFO = [
+    { name: "红", short: "红A", light: "#CC0000", dark: "#FF4D4D" },
+    { name: "蓝", short: "蓝B", light: "#1F5A99", dark: "#38BDF8" },
+    { name: "绿", short: "绿C", light: "#1D7A46", dark: "#34D399" },
+    { name: "橙", short: "橙D", light: "#D96B00", dark: "#FBBF24" },
+    { name: "紫", short: "紫E", light: "#6D28D9", dark: "#C084FC" }
+  ];
+
+  // Simulation state
+  const state = {
+    stage: 1,
+    presetId: "s1_lock",
+    running: true,
+    darkTheme: false,
+    numSpecies: 2,
+    N: 2,
+    beta: 0.30,
+    rmax: 175,
+    forceGain: 1.0,
+    damping: 0.86,
+    showRadii: true,
+    showVectors: true,
+    showTrails: true,
+    wrapBounds: true,
+    selI: 0,
+    selJ: 1,
+    savedAsymMatrix: null,
+    isSymmetrized: false,
+    matrix: [
+      [ 0.0,  0.8,  0.0, 0.0, 0.0],
+      [ 0.8,  0.0,  0.0, 0.0, 0.0],
+      [ 0.0,  0.0,  0.0, 0.0, 0.0],
+      [ 0.0,  0.0,  0.0, 0.0, 0.0],
+      [ 0.0,  0.0,  0.0, 0.0, 0.0]
+    ],
+    // Typed arrays for fast simulation up to N = 1500
+    maxCap: 1600,
+    px: new Float32Array(1600),
+    py: new Float32Array(1600),
+    vx: new Float32Array(1600),
+    vy: new Float32Array(1600),
+    fx: new Float32Array(1600),
+    fy: new Float32Array(1600),
+    sp: new Uint8Array(1600),
+    trails: [],
+    speedHist: [],
+    simTime: 0,
+    fps: 60,
+    dragIdx: -1,
+    width: 780,
+    height: 540
+  };
+
+  // Piecewise force from plife_Forces.m: r = d / rmax
+  // Note: when a < 0 (repulsion), prevent overdamped trajectories from getting artificially pinned at the single point r == beta
+  function plifeForce(r, a, beta, antiPin = false) {
+    if (r <= 0) return -1.0;
+    let f = 0.0;
+    if (r < beta) {
+      f = (r / beta) - 1.0;
+    } else if (r < 1.0) {
+      f = a * (1.0 - Math.abs(2.0 * r - 1.0 - beta) / (1.0 - beta));
+    }
+    if (antiPin && a < -0.02 && r > beta * 0.75 && r < beta + 0.045) {
+      f = Math.min(f, 0.12 * a);
+    }
+    return f;
+  }
+
+  // Stage definitions & classroom presets
+  const STAGES = {
+    1: {
+      hint: "可直接拖动右侧作用力滑块，或用鼠标按住画布中的红/蓝粒子拉开距离，实时观察受力箭头与运动！",
+      insight: "<strong>阶段 1（<i>N</i> = 2 双粒子微观解剖）：</strong>① <b>红追蓝逃</b>（<i>a</i><sub>红&larr;蓝</sub> &gt; 0, <i>a</i><sub>蓝&larr;红</sub> &lt; 0 且大小相近）时，一对内力方向相同不再抵消，双粒子永不停歇地匀速自推进巡航；② <b>对称相吸</b>（两者均 &gt; 0）时，两粒子靠拢至 <i>r</i><sup>*</sup> = <i>&beta;</i> 零力平衡点后锁死静止；③ <b>双向排斥</b>（两者均 &lt; 0）时，推散至 <i>r</i> &ge; 1 感知视野外后停止。",
+      presets: [
+        {
+          id: "s1_chase", label: "① 红追蓝逃 → 永动巡航 (+0.85, -0.85)",
+          K: 2, N: 2, rmax: 185, beta: 0.30, forceGain: 1.05,
+          radii: true, vectors: true, trails: true, wrap: true,
+          selI: 0, selJ: 1,
+          mat: [[0, 0.85], [-0.85, 0]],
+          init: "pair_chase"
+        },
+        {
+          id: "s1_lock", label: "② 对称相吸 → 平衡锁死 (+0.8, +0.8)",
+          K: 2, N: 2, rmax: 185, beta: 0.30, forceGain: 1.0,
+          radii: true, vectors: true, trails: true, wrap: true,
+          selI: 0, selJ: 1,
+          mat: [[0, 0.80], [0.80, 0]],
+          init: "pair_medium"
+        },
+        {
+          id: "s1_repel", label: "③ 相互排斥 → 推散至视野外 (-0.8, -0.8)",
+          K: 2, N: 2, rmax: 185, beta: 0.30, forceGain: 1.0,
+          radii: true, vectors: true, trails: true, wrap: false,
+          selI: 0, selJ: 1,
+          mat: [[0, -0.80], [-0.80, 0]],
+          init: "pair_close"
+        },
+        {
+          id: "s1_hardcore", label: "④ 贴太近 (r < β) → 硬核排斥防重叠",
+          K: 2, N: 2, rmax: 185, beta: 0.36, forceGain: 1.0,
+          radii: true, vectors: true, trails: true, wrap: true,
+          selI: 0, selJ: 1,
+          mat: [[0, 0.90], [0.90, 0]],
+          init: "pair_overlap"
+        }
+      ]
+    },
+    2: {
+      hint: "粒子数从 2 增至 3~16：观察非对称追逐如何从直线巡航演变为旋转环与微型滑翔头！",
+      insight: "<strong>阶段 2（<i>N</i> = 3 ~ 16 少体基元）：</strong>3 颗不同物种粒子构成“红追蓝、蓝追绿、绿追红”循环非对称关系时，直线推进弯折成自维持旋转追逐环；而 12 颗双色粒子（蓝自聚成核、红在后追蓝）则组装成前端蓝核开路、后端红尾助推的“微型蝌蚪滑翔体”。",
+      presets: [
+        {
+          id: "s2_triad", label: "① N=3 三物种循环追逐旋转环",
+          K: 3, N: 3, rmax: 190, beta: 0.28, forceGain: 1.15,
+          radii: true, vectors: true, trails: true, wrap: true,
+          selI: 0, selJ: 1,
+          mat: [
+            [ 0.00,  0.90, -0.75],
+            [-0.75,  0.00,  0.90],
+            [ 0.90, -0.75,  0.00]
+          ],
+          init: "triangle_3"
+        },
+        {
+          id: "s2_hex_freeze", label: "② N=7 对称相吸 → 六边形晶格冻死",
+          K: 2, N: 7, rmax: 175, beta: 0.34, forceGain: 1.0,
+          radii: false, vectors: true, trails: true, wrap: false,
+          selI: 0, selJ: 1,
+          mat: [
+            [0.75, 0.75],
+            [0.75, 0.75]
+          ],
+          init: "cluster_center"
+        },
+        {
+          id: "s2_glider12", label: "③ N=12 微型双色滑翔虫（蓝核+红尾推进）",
+          K: 2, N: 12, rmax: 165, beta: 0.28, forceGain: 1.15,
+          radii: false, vectors: true, trails: true, wrap: true,
+          selI: 0, selJ: 1,
+          mat: [
+            [ 0.55,  0.90],
+            [-0.65,  0.80]
+          ],
+          init: "glider_seed"
+        },
+        {
+          id: "s2_orbit16", label: "④ N=16 三色追逃小漩涡",
+          K: 3, N: 16, rmax: 165, beta: 0.28, forceGain: 1.15,
+          radii: false, vectors: false, trails: true, wrap: true,
+          selI: 0, selJ: 1,
+          mat: [
+            [ 0.45,  0.85, -0.60],
+            [-0.60,  0.45,  0.85],
+            [ 0.85, -0.60,  0.45]
+          ],
+          init: "cluster_center"
+        }
+      ]
+    },
+    3: {
+      hint: "对应课件图 f22_plife_opt_bridge：随时点击上方「一键对称化冻死」对比速率曲线归零！",
+      insight: "<strong>阶段 3（<i>N</i> = 60 ~ 160 团簇与优化启示）：</strong>对称矩阵 <i>A</i> = <i>A<sup>T</sup></i> 存在全局势能函数，黏性阻尼下系统严格单调下坡，很快像传统梯度法一样卡死在局部静态团簇中（右下速率曲线跌至 0）；打破对称性 <i>A</i> &ne; <i>A<sup>T</sup></i> 后，非互易追逃持续注入探索动能，团簇不断重组游走、绝不冻死。",
+      presets: [
+        {
+          id: "s3_asym_live", label: "① N=96 非对称追逃游走（持续全局探索）",
+          K: 3, N: 96, rmax: 125, beta: 0.28, forceGain: 1.2,
+          radii: false, vectors: false, trails: true, wrap: true,
+          selI: 0, selJ: 1,
+          mat: [
+            [ 0.55,  0.85, -0.65],
+            [-0.65,  0.55,  0.85],
+            [ 0.85, -0.65,  0.55]
+          ],
+          init: "random_spread"
+        },
+        {
+          id: "s3_sym_freeze", label: "② N=96 对称矩阵 A=Aᵀ（局部极小冻死对照）",
+          K: 3, N: 96, rmax: 125, beta: 0.30, forceGain: 1.1,
+          radii: false, vectors: false, trails: false, wrap: true,
+          selI: 0, selJ: 1,
+          mat: [
+            [ 0.80,  0.35, -0.50],
+            [ 0.35,  0.80,  0.35],
+            [-0.50,  0.35,  0.80]
+          ],
+          init: "random_spread"
+        },
+        {
+          id: "s3_cell", label: "③ N=120 自组装双层活细胞（红核+蓝膜+绿鞭毛）",
+          K: 3, N: 120, rmax: 135, beta: 0.28, forceGain: 1.15,
+          radii: false, vectors: false, trails: false, wrap: true,
+          selI: 1, selJ: 0,
+          mat: [
+            [ 0.90,  0.25, -0.45],
+            [ 0.80, -0.10, -0.55],
+            [ 0.70,  0.45,  0.45]
+          ],
+          init: "cluster_center"
+        }
+      ]
+    },
+    4: {
+      hint: "百/千级群体宏观涌现！试着在运行中点击「一键对称化冻死」，3 秒见证全场千颗粒子瞬间定格！",
+      insight: "<strong>阶段 4（<i>N</i> = 400 ~ 1200 宏观人工生命涌现）：</strong>每颗粒子依然只执行前几个阶段那条极简分段线性力规则（无全局视野、无中央控制器），但当规模跨过百级阈值后，简单的数字矩阵便涌现出蜿蜒游动的蠕虫链、吞噬分裂的原初细胞膜与宏观追逃涡群——而蚁群（ACO）与粒子群（PSO）正是给这种自组织群体装上了“目标函数指南针”。",
+      presets: [
+        {
+          id: "s4_worms", label: "① N=750 四物种游走蠕虫链（Gliding Worms）",
+          K: 4, N: 750, rmax: 88, beta: 0.28, forceGain: 1.35,
+          radii: false, vectors: false, trails: false, wrap: true,
+          selI: 0, selJ: 1,
+          mat: [
+            [ 0.65,  0.85,  0.00, -0.70],
+            [-0.70,  0.65,  0.85,  0.00],
+            [ 0.00, -0.70,  0.65,  0.85],
+            [ 0.85,  0.00, -0.70,  0.65]
+          ],
+          init: "random_spread"
+        },
+        {
+          id: "s4_protocells", label: "② N=800 活性原初细胞群（核-膜包裹与分裂）",
+          K: 4, N: 800, rmax: 92, beta: 0.30, forceGain: 1.25,
+          radii: false, vectors: false, trails: false, wrap: true,
+          selI: 1, selJ: 0,
+          mat: [
+            [ 0.92,  0.35, -0.35, -0.60],
+            [ 0.82, -0.15,  0.25, -0.50],
+            [-0.20,  0.75, -0.25,  0.55],
+            [-0.45, -0.20,  0.80,  0.45]
+          ],
+          init: "random_spread"
+        },
+        {
+          id: "s4_swirls", label: "③ N=950 五物种生态追逃涡群",
+          K: 5, N: 950, rmax: 84, beta: 0.27, forceGain: 1.40,
+          radii: false, vectors: false, trails: false, wrap: true,
+          selI: 0, selJ: 1,
+          mat: [
+            [ 0.55,  0.88, -0.20,  0.00, -0.75],
+            [-0.75,  0.55,  0.88, -0.20,  0.00],
+            [ 0.00, -0.75,  0.55,  0.88, -0.20],
+            [-0.20,  0.00, -0.75,  0.55,  0.88],
+            [ 0.88, -0.20,  0.00, -0.75,  0.55]
+          ],
+          init: "random_spread"
+        }
+      ]
+    }
+  };
+
+  // DOM Elements
+  const arenaCanvas = document.getElementById("arenaCanvas");
+  const forceCanvas = document.getElementById("forceCanvas");
+  const speedCanvas = document.getElementById("speedCanvas");
+  const arenaCtx = arenaCanvas.getContext("2d");
+  const forceCtx = forceCanvas.getContext("2d");
+  const speedCtx = speedCanvas.getContext("2d");
+
+  const presetBar = document.getElementById("presetBar");
+  const stageHint = document.getElementById("stageHint");
+  const insightBox = document.getElementById("insightBox");
+  const arenaStats = document.getElementById("arenaStats");
+  const pairLiveReadout = document.getElementById("pairLiveReadout");
+  const forcePairLabel = document.getElementById("forcePairLabel");
+  const speciesCountLabel = document.getElementById("speciesCountLabel");
+  const speedReadout = document.getElementById("speedReadout");
+  const matrixGrid = document.getElementById("matrixGrid");
+
+  const rngAij = document.getElementById("rngAij");
+  const rngAji = document.getElementById("rngAji");
+  const valAij = document.getElementById("valAij");
+  const valAji = document.getElementById("valAji");
+  const lblAij = document.getElementById("lblAij");
+  const lblAji = document.getElementById("lblAji");
+
+  const rngN = document.getElementById("rngN");
+  const valN = document.getElementById("valN");
+  const rngBeta = document.getElementById("rngBeta");
+  const valBeta = document.getElementById("valBeta");
+  const rngRmax = document.getElementById("rngRmax");
+  const valRmax = document.getElementById("valRmax");
+  const rngForce = document.getElementById("rngForce");
+  const valForce = document.getElementById("valForce");
+
+  const chkRadii = document.getElementById("chkRadii");
+  const chkVectors = document.getElementById("chkVectors");
+  const chkTrails = document.getElementById("chkTrails");
+  const chkWrap = document.getElementById("chkWrap");
+
+  const btnPlayPause = document.getElementById("btnPlayPause");
+  const btnStep = document.getElementById("btnStep");
+  const btnReset = document.getElementById("btnReset");
+  const btnSymmetrize = document.getElementById("btnSymmetrize");
+  const btnTheme = document.getElementById("btnTheme");
+  const btnFlipAsym = document.getElementById("btnFlipAsym");
+  const btnRandMat = document.getElementById("btnRandMat");
+  const chkAntiLink = document.getElementById("chkAntiLink");
+
+  function fmtSigned(v) {
+    return (v >= 0 ? "+" : "") + v.toFixed(2);
+  }
+
+  function spColor(s) {
+    const info = SPECIES_INFO[s % SPECIES_INFO.length];
+    return state.darkTheme ? info.dark : info.light;
+  }
+
+  // HiDPI Canvas Sizing
+  function resizeCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(200, Math.round(rect.width));
+    const h = Math.max(100, Math.round(rect.height));
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    return { w, h, dpr };
+  }
+
+  function syncArenaDimensions() {
+    const { w, h } = resizeCanvas(arenaCanvas);
+    state.width = w;
+    state.height = h;
+  }
+
+  // Initialize particle positions according to preset pattern
+  let currentInitMode = "pair_medium";
+  function initParticles(mode) {
+    currentInitMode = mode || currentInitMode;
+    syncArenaDimensions();
+    const W = state.width;
+    const H = state.height;
+    const cx = W * 0.5;
+    const cy = H * 0.5;
+    const N = state.N;
+    const K = state.numSpecies;
+
+    state.trails = [];
+    state.speedHist = [];
+    state.simTime = 0;
+
+    for (let i = 0; i < N; i++) {
+      state.vx[i] = 0;
+      state.vy[i] = 0;
+      state.fx[i] = 0;
+      state.fy[i] = 0;
+      state.sp[i] = i % K;
+    }
+
+    if (N === 2 && currentInitMode.startsWith("pair_")) {
+      state.sp[0] = 0;
+      state.sp[1] = K > 1 ? 1 : 0;
+      let sep = state.rmax * 0.66;
+      if (currentInitMode === "pair_close") sep = state.rmax * 0.42;
+      if (currentInitMode === "pair_overlap") sep = state.rmax * 0.14;
+      if (currentInitMode === "pair_chase") sep = state.rmax * 0.52;
+      state.px[0] = cx - sep * 0.5;
+      state.py[0] = cy;
+      state.px[1] = cx + sep * 0.5;
+      state.py[1] = cy;
+    } else if (currentInitMode === "triangle_3" && N === 3) {
+      const rad = state.rmax * 0.36;
+      for (let i = 0; i < 3; i++) {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 3;
+        state.px[i] = cx + rad * Math.cos(ang);
+        state.py[i] = cy + rad * Math.sin(ang);
+        state.sp[i] = i % K;
+      }
+    } else if (currentInitMode === "glider_seed") {
+      // Blue core slightly ahead, red tail slightly behind
+      const half = Math.floor(N / 2);
+      for (let i = 0; i < N; i++) {
+        const isBlue = i >= half;
+        state.sp[i] = isBlue ? 1 : 0;
+        const ox = isBlue ? 24 : -24;
+        state.px[i] = cx + ox + (Math.random() - 0.5) * 34;
+        state.py[i] = cy + (Math.random() - 0.5) * 42;
+      }
+    } else if (currentInitMode === "cluster_center") {
+      const spread = Math.min(W, H) * 0.24;
+      for (let i = 0; i < N; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rr = Math.sqrt(Math.random()) * spread;
+        state.px[i] = cx + rr * Math.cos(ang);
+        state.py[i] = cy + rr * Math.sin(ang);
+      }
+    } else {
+      const pad = 28;
+      for (let i = 0; i < N; i++) {
+        state.px[i] = pad + Math.random() * (W - 2 * pad);
+        state.py[i] = pad + Math.random() * (H - 2 * pad);
+      }
+    }
+
+    if (N <= 160) {
+      for (let i = 0; i < N; i++) {
+        state.trails.push([{ x: state.px[i], y: state.py[i] }]);
+      }
+    }
+    computeForcesOnly();
+  }
+
+  // Dynamic particle count adjustment without losing current arena context
+  function resizePopulation(newN) {
+    const oldN = state.N;
+    state.N = newN;
+    const W = state.width;
+    const H = state.height;
+    const K = state.numSpecies;
+    if (newN > oldN) {
+      for (let i = oldN; i < newN; i++) {
+        state.px[i] = 24 + Math.random() * (W - 48);
+        state.py[i] = 24 + Math.random() * (H - 48);
+        state.vx[i] = 0;
+        state.vy[i] = 0;
+        state.fx[i] = 0;
+        state.fy[i] = 0;
+        state.sp[i] = i % K;
+      }
+    }
+    state.trails = [];
+    if (newN <= 160) {
+      for (let i = 0; i < newN; i++) {
+        state.trails.push([{ x: state.px[i], y: state.py[i] }]);
+      }
+    }
+    computeForcesOnly();
+  }
+
+  // Spatial Grid Hash for fast O(N) neighbor queries when N is large
+  function computeForcesOnly() {
+    const N = state.N;
+    const W = state.width;
+    const H = state.height;
+    const rmax = state.rmax;
+    const rmax2 = rmax * rmax;
+    const invRmax = 1.0 / rmax;
+    const beta = state.beta;
+    const wrap = state.wrapBounds;
+    const px = state.px, py = state.py, fx = state.fx, fy = state.fy, sp = state.sp;
+    const mat = state.matrix;
+
+    for (let i = 0; i < N; i++) {
+      fx[i] = 0;
+      fy[i] = 0;
+    }
+
+    if (N <= 140) {
+      // Exact all-pairs loop for small/medium N
+      for (let i = 0; i < N; i++) {
+        const xi = px[i], yi = py[i], si = sp[i];
+        const row = mat[si];
+        let sfx = 0, sfy = 0;
+        for (let j = 0; j < N; j++) {
+          if (i === j) continue;
+          let dx = px[j] - xi;
+          let dy = py[j] - yi;
+          if (wrap) {
+            if (dx > 0.5 * W) dx -= W;
+            else if (dx < -0.5 * W) dx += W;
+            if (dy > 0.5 * H) dy -= H;
+            else if (dy < -0.5 * H) dy += H;
+          }
+          const d2 = dx * dx + dy * dy;
+          if (d2 > 1e-8 && d2 < rmax2) {
+            const d = Math.sqrt(d2);
+            const fmag = plifeForce(d * invRmax, row[sp[j]], beta, true);
+            const invD = fmag / d;
+            sfx += dx * invD;
+            sfy += dy * invD;
+          }
+        }
+        fx[i] = sfx;
+        fy[i] = sfy;
+      }
+      return;
+    }
+
+    // Spatial hash grid for N > 140
+    const cellSize = rmax;
+    const cols = Math.max(1, Math.ceil(W / cellSize));
+    const rows = Math.max(1, Math.ceil(H / cellSize));
+    const numCells = cols * rows;
+    const head = new Int32Array(numCells).fill(-1);
+    const next = new Int32Array(N).fill(-1);
+
+    for (let i = 0; i < N; i++) {
+      let cx = Math.floor(px[i] / cellSize);
+      let cy = Math.floor(py[i] / cellSize);
+      if (cx < 0) cx = 0; else if (cx >= cols) cx = cols - 1;
+      if (cy < 0) cy = 0; else if (cy >= rows) cy = rows - 1;
+      const cIdx = cy * cols + cx;
+      next[i] = head[cIdx];
+      head[cIdx] = i;
+    }
+
+    for (let i = 0; i < N; i++) {
+      const xi = px[i], yi = py[i], si = sp[i];
+      const row = mat[si];
+      let cx = Math.floor(xi / cellSize);
+      let cy = Math.floor(yi / cellSize);
+      if (cx < 0) cx = 0; else if (cx >= cols) cx = cols - 1;
+      if (cy < 0) cy = 0; else if (cy >= rows) cy = rows - 1;
+
+      let sfx = 0, sfy = 0;
+      const spanX = cols <= 3 ? cols : 3;
+      const spanY = rows <= 3 ? rows : 3;
+
+      for (let oy = 0; oy < spanY; oy++) {
+        let ny = cols <= 3 && rows <= 3 ? oy : cy + (oy - 1);
+        if (rows > 3) {
+          if (wrap) ny = (ny + rows) % rows;
+          else if (ny < 0 || ny >= rows) continue;
+        }
+        for (let ox = 0; ox < spanX; ox++) {
+          let nx = cols <= 3 ? ox : cx + (ox - 1);
+          if (cols > 3) {
+            if (wrap) nx = (nx + cols) % cols;
+            else if (nx < 0 || nx >= cols) continue;
+          }
+          let j = head[ny * cols + nx];
+          while (j !== -1) {
+            if (j !== i) {
+              let dx = px[j] - xi;
+              let dy = py[j] - yi;
+              if (wrap) {
+                if (dx > 0.5 * W) dx -= W;
+                else if (dx < -0.5 * W) dx += W;
+                if (dy > 0.5 * H) dy -= H;
+                else if (dy < -0.5 * H) dy += H;
+              }
+              const d2 = dx * dx + dy * dy;
+              if (d2 > 1e-8 && d2 < rmax2) {
+                const d = Math.sqrt(d2);
+                const fmag = plifeForce(d * invRmax, row[sp[j]], beta);
+                const invD = fmag / d;
+                sfx += dx * invD;
+                sfy += dy * invD;
+              }
+            }
+            j = next[j];
+          }
+        }
+      }
+      fx[i] = sfx;
+      fy[i] = sfy;
+    }
+  }
+
+  // Wake particles out of zero-force dead zones (r == beta or r >= 1.0) when user adjusts force coefficients!
+  let lastPairReplayTs = 0;
+  function wakeParticlesOnForceChange(forceReplay = false) {
+    if (!state.running) {
+      state.running = true;
+      btnPlayPause.textContent = "暂停 (Space)";
+    }
+
+    const N = state.N;
+    const W = state.width;
+    const H = state.height;
+    const now = performance.now();
+
+    if (N === 2) {
+      const pm = getFeaturedPairMetrics();
+      const spd = Math.hypot(state.vx[0], state.vy[0]) + Math.hypot(state.vx[1], state.vy[1]);
+      const a12 = state.matrix[state.sp[0]][state.sp[1]];
+      const a21 = state.matrix[state.sp[1]][state.sp[0]];
+      const inBetaDeadNode = pm && pm.r <= state.beta + 0.05;
+      const outOfSight = pm && pm.r >= 0.94;
+      const needsEscapeFromBeta = inBetaDeadNode && (a12 < 0 || a21 < 0 || (spd < 0.12 && (forceReplay || now - lastPairReplayTs > 380)));
+      const needsPullIntoSight = outOfSight && (a12 !== 0 || a21 !== 0) && (spd < 0.25 || forceReplay);
+
+      if (pm && (needsEscapeFromBeta || needsPullIntoSight)) {
+        lastPairReplayTs = now;
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const ux = pm.d > 1e-4 ? pm.dx / pm.d : 1.0;
+        const uy = pm.d > 1e-4 ? pm.dy / pm.d : 0.0;
+        // Place at peak of mid-range tent curve r = (1 + beta)/2
+        const sep = state.rmax * (0.5 * (1.0 + state.beta));
+        state.px[0] = cx - ux * sep * 0.5;
+        state.py[0] = cy - uy * sep * 0.5;
+        state.px[1] = cx + ux * sep * 0.5;
+        state.py[1] = cy + uy * sep * 0.5;
+        state.vx[0] = 0; state.vy[0] = 0;
+        state.vx[1] = 0; state.vy[1] = 0;
+        if (state.trails.length === 2) {
+          state.trails[0] = [{ x: state.px[0], y: state.py[0] }];
+          state.trails[1] = [{ x: state.px[1], y: state.py[1] }];
+        }
+      }
+      computeForcesOnly();
+      return;
+    }
+
+    // For N > 2: if population was frozen at r = beta lattice nodes or drifted out of range, nudge off the zero cusp
+    let spdSum = 0;
+    for (let i = 0; i < N; i++) spdSum += Math.hypot(state.vx[i], state.vy[i]);
+    const meanSpd = N > 0 ? spdSum / N : 0;
+
+    if (meanSpd < 0.10 || (forceReplay && N <= 20 && meanSpd < 0.25)) {
+      const jitter = Math.max(5.0, state.rmax * 0.11);
+      const cx = W * 0.5, cy = H * 0.5;
+      for (let i = 0; i < N; i++) {
+        if (N <= 24) {
+          state.px[i] = cx + (state.px[i] - cx) * 0.65;
+          state.py[i] = cy + (state.py[i] - cy) * 0.65;
+        }
+        const ang = Math.random() * Math.PI * 2;
+        const mag = (0.4 + 0.6 * Math.random()) * jitter;
+        state.px[i] += Math.cos(ang) * mag;
+        state.py[i] += Math.sin(ang) * mag;
+        if (state.wrapBounds) {
+          state.px[i] = (state.px[i] + W) % W;
+          state.py[i] = (state.py[i] + H) % H;
+        } else {
+          state.px[i] = Math.max(14, Math.min(W - 14, state.px[i]));
+          state.py[i] = Math.max(14, Math.min(H - 14, state.py[i]));
+        }
+      }
+    }
+    computeForcesOnly();
+  }
+
+  function stepSimulation() {
+    const N = state.N;
+    const W = state.width;
+    const H = state.height;
+    const px = state.px, py = state.py, vx = state.vx, vy = state.vy, fx = state.fx, fy = state.fy;
+
+    computeForcesOnly();
+
+    // Gentler pace for N <= 4 so students clearly watch approach, deceleration, and chasing arrows
+    const baseAccel = N <= 2 ? 0.22 : (N <= 16 ? 0.38 : 0.58);
+    const accelScale = baseAccel * state.forceGain;
+    const damp = state.damping;
+    let speedSum = 0;
+
+    for (let i = 0; i < N; i++) {
+      if (i === state.dragIdx) {
+        vx[i] = 0;
+        vy[i] = 0;
+        continue;
+      }
+      vx[i] = vx[i] * damp + fx[i] * accelScale;
+      vy[i] = vy[i] * damp + fy[i] * accelScale;
+
+      // Speed cap for numerical stability
+      const sp2 = vx[i] * vx[i] + vy[i] * vy[i];
+      const maxV = 6.5;
+      if (sp2 > maxV * maxV) {
+        const sc = maxV / Math.sqrt(sp2);
+        vx[i] *= sc;
+        vy[i] *= sc;
+      }
+      speedSum += Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]);
+
+      px[i] += vx[i];
+      py[i] += vy[i];
+
+      if (state.wrapBounds) {
+        if (px[i] < 0) px[i] += W;
+        else if (px[i] >= W) px[i] -= W;
+        if (py[i] < 0) py[i] += H;
+        else if (py[i] >= H) py[i] -= H;
+      } else {
+        const pad = 12;
+        if (px[i] < pad) { px[i] = pad; vx[i] *= -0.6; }
+        else if (px[i] > W - pad) { px[i] = W - pad; vx[i] *= -0.6; }
+        if (py[i] < pad) { py[i] = pad; vy[i] *= -0.6; }
+        else if (py[i] > H - pad) { py[i] = H - pad; vy[i] *= -0.6; }
+      }
+    }
+
+    // Record trails for small/medium N
+    if (state.showTrails && N <= 160 && state.trails.length === N) {
+      const maxLen = N <= 4 ? 110 : (N <= 20 ? 65 : 26);
+      for (let i = 0; i < N; i++) {
+        const tr = state.trails[i];
+        const last = tr[tr.length - 1];
+        if (last) {
+          const jump2 = (px[i] - last.x) ** 2 + (py[i] - last.y) ** 2;
+          if (jump2 > (W * 0.35) ** 2) {
+            tr.length = 0; // Reset trail across periodic wrap jump
+          }
+        }
+        tr.push({ x: px[i], y: py[i] });
+        if (tr.length > maxLen) tr.shift();
+      }
+    }
+
+    const meanSpeed = N > 0 ? speedSum / N : 0;
+    state.simTime += 1;
+    if (state.simTime % 2 === 0) {
+      state.speedHist.push(meanSpeed);
+      if (state.speedHist.length > 220) state.speedHist.shift();
+    }
+  }
+
+  // Helper to draw arrow on Canvas 2D
+  function drawArrow(ctx, x0, y0, x1, y1, color, lw) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy);
+    if (len < 2.5) return;
+    const headLen = Math.min(10, Math.max(5.5, len * 0.28));
+    const ang = Math.atan2(dy, dx);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1 - headLen * 0.65 * Math.cos(ang), y1 - headLen * 0.65 * Math.sin(ang));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - headLen * Math.cos(ang - 0.42), y1 - headLen * Math.sin(ang - 0.42));
+    ctx.lineTo(x1 - headLen * Math.cos(ang + 0.42), y1 - headLen * Math.sin(ang + 0.42));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Measure live pair distance r = d / rmax when N = 2 (or nearest selected pair)
+  function getFeaturedPairMetrics() {
+    if (state.N < 2) return null;
+    const W = state.width, H = state.height;
+    let i0 = 0, j0 = 1;
+    if (state.N > 2) {
+      // Find first particle of selI and nearest neighbor of selJ
+      i0 = -1;
+      for (let i = 0; i < state.N; i++) {
+        if (state.sp[i] === state.selI) { i0 = i; break; }
+      }
+      if (i0 === -1) return null;
+      let bestD2 = Infinity;
+      j0 = -1;
+      for (let j = 0; j < state.N; j++) {
+        if (j === i0 || state.sp[j] !== state.selJ) continue;
+        let dx = state.px[j] - state.px[i0];
+        let dy = state.py[j] - state.py[i0];
+        if (state.wrapBounds) {
+          if (dx > 0.5 * W) dx -= W; else if (dx < -0.5 * W) dx += W;
+          if (dy > 0.5 * H) dy -= H; else if (dy < -0.5 * H) dy += H;
+        }
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) { bestD2 = d2; j0 = j; }
+      }
+      if (j0 === -1) return null;
+    }
+    let dx = state.px[j0] - state.px[i0];
+    let dy = state.py[j0] - state.py[i0];
+    if (state.wrapBounds) {
+      if (dx > 0.5 * W) dx -= W; else if (dx < -0.5 * W) dx += W;
+      if (dy > 0.5 * H) dy -= H; else if (dy < -0.5 * H) dy += H;
+    }
+    const d = Math.hypot(dx, dy);
+    const r = d / state.rmax;
+    const si = state.sp[i0], sj = state.sp[j0];
+    const f_ij = plifeForce(r, state.matrix[si][sj], state.beta);
+    const f_ji = plifeForce(r, state.matrix[sj][si], state.beta);
+    return { i0, j0, d, r, f_ij, f_ji, dx, dy };
+  }
+
+  // Render Arena Canvas
+  function renderArena() {
+    const { w, h, dpr } = resizeCanvas(arenaCanvas);
+    state.width = w;
+    state.height = h;
+    const ctx = arenaCtx;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    const dark = state.darkTheme;
+    ctx.fillStyle = dark ? "#0B1120" : "#FFFFFF";
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle academic grid
+    ctx.strokeStyle = dark ? "rgba(148,163,184,0.08)" : "rgba(203,213,225,0.42)";
+    ctx.lineWidth = 1;
+    const step = 60;
+    ctx.beginPath();
+    for (let x = step; x < w; x += step) {
+      ctx.moveTo(x, 0); ctx.lineTo(x, h);
+    }
+    for (let y = step; y < h; y += step) {
+      ctx.moveTo(0, y); ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+
+    const N = state.N;
+    const px = state.px, py = state.py, fx = state.fx, fy = state.fy, sp = state.sp;
+
+    // 1. Perception & Hard-Repulsion Circles (for small N or when checked up to N<=24)
+    if (state.showRadii && N <= 24) {
+      const limit = Math.min(N, 8);
+      for (let i = 0; i < limit; i++) {
+        const col = spColor(sp[i]);
+        // Outer cutoff rmax
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = dark ? 0.28 : 0.24;
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(px[i], py[i], state.rmax, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner hard-repulsion core beta * rmax
+        ctx.setLineDash([2, 3]);
+        ctx.globalAlpha = dark ? 0.45 : 0.40;
+        ctx.fillStyle = dark ? "rgba(248,113,113,0.06)" : "rgba(204,0,0,0.045)";
+        ctx.beginPath();
+        ctx.arc(px[i], py[i], state.beta * state.rmax, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 2. Motion Trails
+    if (state.showTrails && N <= 160 && state.trails.length === N) {
+      for (let i = 0; i < N; i++) {
+        const tr = state.trails[i];
+        if (tr.length < 2) continue;
+        ctx.save();
+        ctx.strokeStyle = spColor(sp[i]);
+        ctx.lineWidth = N <= 4 ? 2.4 : (N <= 20 ? 1.8 : 1.3);
+        ctx.globalAlpha = dark ? 0.45 : 0.36;
+        ctx.beginPath();
+        ctx.moveTo(tr[0].x, tr[0].y);
+        for (let k = 1; k < tr.length; k++) {
+          ctx.lineTo(tr[k].x, tr[k].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 3. Pairwise Distance Ruler for N = 2
+    const pairMetrics = getFeaturedPairMetrics();
+    if (N === 2 && pairMetrics) {
+      const x0 = px[0], y0 = py[0];
+      const x1 = x0 + pairMetrics.dx, y1 = y0 + pairMetrics.dy;
+      // Only draw direct ruler when not wrapped across edges
+      if (Math.abs(x1 - px[1]) < 1 && Math.abs(y1 - py[1]) < 1) {
+        ctx.save();
+        ctx.strokeStyle = dark ? "rgba(226,232,240,0.45)" : "rgba(71,85,105,0.55)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+
+        const mx = 0.5 * (x0 + x1);
+        const my = 0.5 * (y0 + y1) - 24;
+        const tag = `r = d/r_max = ${pairMetrics.r.toFixed(2)}`;
+        ctx.font = '700 12px "Source Han Serif SC", Georgia, serif';
+        const tw = ctx.measureText(tag).width + 12;
+        ctx.fillStyle = dark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
+        ctx.fillRect(mx - tw / 2, my - 11, tw, 20);
+        ctx.fillStyle = dark ? "#E2E8F0" : "#1E293B";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tag, mx, my - 1);
+        ctx.restore();
+      }
+    }
+
+    // 4. Particles
+    const radius = N <= 2 ? 12 : (N <= 16 ? 8.5 : (N <= 160 ? 4.8 : 2.9));
+    for (let i = 0; i < N; i++) {
+      const col = spColor(sp[i]);
+      ctx.beginPath();
+      ctx.arc(px[i], py[i], radius, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      if (N <= 160) {
+        ctx.lineWidth = N <= 16 ? 1.8 : 0.9;
+        ctx.strokeStyle = dark ? "rgba(255,255,255,0.75)" : "#FFFFFF";
+        ctx.stroke();
+      }
+      if (N <= 3) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = '700 11px "Source Han Serif SC", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(SPECIES_INFO[sp[i]].name, px[i], py[i] + 0.5);
+      }
+    }
+
+    // 5. Net Force Vector Arrows (for small/medium N)
+    if (state.showVectors && N <= 40) {
+      const arrowScale = N <= 2 ? 78 : 48;
+      for (let i = 0; i < N; i++) {
+        const fnorm = Math.hypot(fx[i], fy[i]);
+        if (fnorm > 0.012) {
+          const ux = fx[i] / fnorm;
+          const uy = fy[i] / fnorm;
+          const len = Math.min(88, Math.max(14, fnorm * arrowScale));
+          const sx = px[i] + ux * (radius + 2);
+          const sy = py[i] + uy * (radius + 2);
+          drawArrow(
+            ctx,
+            sx,
+            sy,
+            sx + ux * len,
+            sy + uy * len,
+            spColor(sp[i]),
+            N <= 4 ? 2.6 : 1.9
+          );
+        }
+      }
+    }
+
+    // 6. Live Physical Regime Badge on Canvas for N = 2 (explains WHY particles stop at r=beta or r>=1!)
+    if (N === 2 && pairMetrics) {
+      const a12 = state.matrix[state.sp[0]][state.sp[1]];
+      const a21 = state.matrix[state.sp[1]][state.sp[0]];
+      let regimeTxt = "";
+      if (Math.abs(a12) < 0.02 && Math.abs(a21) < 0.02) {
+        regimeTxt = "当前机制：中距作用系数均为 0（无吸引/排斥力）";
+      } else if (a12 >= 0 && a21 >= 0) {
+        regimeTxt = pairMetrics.r <= state.beta + 0.025
+          ? `当前机制：双向相吸 → 已锁定在零力平衡点 r* = β = ${state.beta.toFixed(2)}（此时 F = 0，拖动滑块会自动从中距重放）`
+          : `当前机制：双向相吸 → 正向零力平衡间距 r* = β = ${state.beta.toFixed(2)} 靠拢`;
+      } else if (a12 <= 0 && a21 <= 0) {
+        regimeTxt = pairMetrics.r >= 0.99
+          ? "当前机制：双向排斥 → 已推散至感知视野 r ≥ 1 之外（此时 F = 0，拖动滑块会自动拉回视野内重放）"
+          : "当前机制：双向排斥 → 正相互推离直至超出感知半径 r = 1";
+      } else {
+        const sumA = a12 + a21;
+        if (Math.abs(sumA) <= 0.08) {
+          regimeTxt = "当前机制：非对称追逃力平衡（红追 ≈ 蓝逃）→ 保持恒定间距永动直线巡航！";
+        } else if (sumA > 0.08) {
+          regimeTxt = pairMetrics.r <= state.beta + 0.025
+            ? "当前机制：追逐强于逃逸 (|追| > |逃|) → 追上并停在 r = β 零力节点（切换到阶段 2/3 多粒子簇即可持续自推进！）"
+            : "当前机制：追逐强于逃逸 (|追| > |逃|) → 边推进边缩短间距，直至逼近 r = β";
+        } else {
+          regimeTxt = pairMetrics.r >= 0.99
+            ? "当前机制：逃逸强于追逐 (|逃| > |追|) → 逃出 r = 1 视野外脱钩停止"
+            : "当前机制：逃逸强于追逐 (|逃| > |追|) → 边推进边拉大间距，直至逃出 r = 1 视野";
+        }
+      }
+      ctx.save();
+      ctx.font = '700 12px "Source Han Serif SC", serif';
+      const padX = 10;
+      const bw = Math.min(w - 20, ctx.measureText(regimeTxt).width + padX * 2);
+      ctx.fillStyle = dark ? "rgba(15, 23, 42, 0.88)" : "rgba(248, 250, 252, 0.94)";
+      ctx.strokeStyle = dark ? "#334155" : "#CBD5E1";
+      ctx.lineWidth = 1;
+      ctx.fillRect(10, 10, bw, 26);
+      ctx.strokeRect(10, 10, bw, 26);
+      ctx.fillStyle = dark ? "#F8FAFC" : "#9E1B1E";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(regimeTxt, 10 + padX, 23);
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // Update numeric readouts
+    const lastSpd = state.speedHist.length ? state.speedHist[state.speedHist.length - 1] : 0;
+    if (N === 2 && pairMetrics) {
+      arenaStats.textContent = `N = 2 | 归一化间距 r = ${pairMetrics.r.toFixed(2)} | FPS = ${state.fps}`;
+      pairLiveReadout.textContent =
+        `F(红←蓝) = ${fmtSigned(pairMetrics.f_ij)} , F(蓝←红) = ${fmtSigned(pairMetrics.f_ji)}`;
+    } else {
+      arenaStats.textContent = `N = ${N} | 物种数 K = ${state.numSpecies} | 平均速率 = ${lastSpd.toFixed(2)} | FPS = ${state.fps}`;
+      pairLiveReadout.textContent = state.isSymmetrized ? "当前矩阵：已对称化 A = Aᵀ（保守势能）" : "";
+    }
+  }
+
+  // Render Right-Top Piecewise Force Plot F(r)
+  function renderForcePlot() {
+    const { w, h, dpr } = resizeCanvas(forceCanvas);
+    const ctx = forceCtx;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 42, padR = 14, padT = 14, padB = 33;
+    const pw = w - padL - padR;
+    const ph = h - padT - padB;
+    const rMaxPlot = 1.18;
+
+    const xOf = (r) => padL + (r / rMaxPlot) * pw;
+    const yOf = (F) => padT + ((1.12 - F) / 2.24) * ph;
+
+    // Shaded hard-repulsion zone [0, beta]
+    const xBeta = xOf(state.beta);
+    const xOne = xOf(1.0);
+    ctx.fillStyle = "rgba(204, 0, 0, 0.055)";
+    ctx.fillRect(padL, padT, xBeta - padL, ph);
+
+    // Grid lines
+    ctx.strokeStyle = "#E5E7EB";
+    ctx.lineWidth = 1;
+    [-1.0, -0.5, 0.5, 1.0].forEach((fv) => {
+      const yy = yOf(fv);
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + pw, yy); ctx.stroke();
+    });
+
+    // Zero force horizontal axis
+    const yZero = yOf(0);
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(padL, yZero); ctx.lineTo(padL + pw, yZero); ctx.stroke();
+
+    // Vertical dashed markers at r = beta and r = 1.0
+    ctx.save();
+    ctx.strokeStyle = "#64748B";
+    ctx.setLineDash([4, 3]);
+    [xBeta, xOne].forEach((xx) => {
+      ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, padT + ph); ctx.stroke();
+    });
+    ctx.restore();
+
+    // Plot curves for selected pair (selI <- selJ) and reverse (selJ <- selI)
+    const si = state.selI;
+    const sj = state.selJ;
+    const a_ij = state.matrix[si][sj];
+    const a_ji = state.matrix[sj][si];
+    const colI = SPECIES_INFO[si].light;
+    const colJ = SPECIES_INFO[sj].light;
+
+    function drawForceCurve(aVal, color, dashed) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = dashed ? 2.0 : 2.5;
+      if (dashed) ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      const samples = 180;
+      for (let k = 0; k <= samples; k++) {
+        const r = (k / samples) * rMaxPlot;
+        const fv = plifeForce(r, aVal, state.beta);
+        const xx = xOf(r), yy = yOf(fv);
+        if (k === 0) ctx.moveTo(xx, yy);
+        else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (si !== sj) {
+      drawForceCurve(a_ji, colJ, true);
+    }
+    drawForceCurve(a_ij, colI, false);
+
+    // Live Operating Point Tracker when pair is within plot range
+    const pm = getFeaturedPairMetrics();
+    if (pm && pm.r <= rMaxPlot) {
+      const xr = xOf(pm.r);
+      ctx.save();
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([2, 2]);
+      ctx.beginPath(); ctx.moveTo(xr, padT); ctx.lineTo(xr, padT + ph); ctx.stroke();
+      ctx.restore();
+
+      const f1 = plifeForce(pm.r, a_ij, state.beta);
+      ctx.beginPath();
+      ctx.arc(xr, yOf(f1), 5.0, 0, Math.PI * 2);
+      ctx.fillStyle = colI;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.stroke();
+
+      if (si !== sj) {
+        const f2 = plifeForce(pm.r, a_ji, state.beta);
+        ctx.beginPath();
+        ctx.arc(xr, yOf(f2), 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = colJ;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.stroke();
+      }
+    }
+
+    // Zone captions drawn ON TOP with clean pill background so tracker line never strikes through text
+    ctx.font = '600 10.2px "Source Han Serif SC", serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const drawZonePill = (txt, cx, cy, fg, bg) => {
+      const tw = ctx.measureText(txt).width + 8;
+      ctx.fillStyle = bg;
+      ctx.fillRect(cx - tw / 2, cy - 7, tw, 14);
+      ctx.fillStyle = fg;
+      ctx.fillText(txt, cx, cy);
+    };
+    drawZonePill("硬排斥", 0.5 * (padL + xBeta), padT + 10, "#9E1B1E", "rgba(255,245,245,0.88)");
+    drawZonePill("中距吸引 / 排斥区", 0.5 * (xBeta + xOne), padT + 10, "#334155", "rgba(255,255,255,0.90)");
+    drawZonePill("无力", 0.5 * (xOne + padL + pw), padT + 10, "#64748B", "rgba(255,255,255,0.88)");
+
+    // Border & Axis Ticks
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, pw, ph);
+
+    ctx.fillStyle = "#334155";
+    ctx.font = '600 10.5px ui-monospace, Menlo, monospace';
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    [-1.0, -0.5, 0.0, 0.5, 1.0].forEach((fv) => {
+      ctx.fillText(fv.toFixed(1), padL - 5, yOf(fv));
+    });
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    [0.0, state.beta, 0.6, 1.0].forEach((rv) => {
+      const lbl = Math.abs(rv - state.beta) < 1e-4 ? `β=${rv.toFixed(2)}` : rv.toFixed(1);
+      ctx.fillText(lbl, xOf(rv), padT + ph + 4);
+    });
+    ctx.font = '600 10.8px "Source Han Serif SC", serif';
+    ctx.fillText("归一化间距 r = d / r_max", padL + pw * 0.5, padT + ph + 18);
+
+    ctx.restore();
+  }
+
+  // Render Right-Bottom Kinetic Speed History
+  function renderSpeedPlot() {
+    const { w, h, dpr } = resizeCanvas(speedCanvas);
+    const ctx = speedCtx;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 40, padR = 14, padT = 10, padB = 22;
+    const pw = w - padL - padR;
+    const ph = h - padT - padB;
+
+    ctx.strokeStyle = "#E5E7EB";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, pw, ph);
+
+    const hist = state.speedHist;
+    const maxY = Math.max(1.5, ...hist, 0.1) * 1.15;
+
+    ctx.beginPath();
+    ctx.moveTo(padL, padT + ph * 0.5);
+    ctx.lineTo(padL + pw, padT + ph * 0.5);
+    ctx.stroke();
+
+    if (hist.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = state.isSymmetrized ? "#475569" : "#CC0000";
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      for (let i = 0; i < hist.length; i++) {
+        const xx = padL + (i / 219) * pw;
+        const yy = padT + ph - Math.min(1, hist[i] / maxY) * ph;
+        if (i === 0) ctx.moveTo(xx, yy);
+        else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const cur = hist.length ? hist[hist.length - 1] : 0;
+    speedReadout.textContent = cur < 0.02 ? `${cur.toFixed(3)}（已静态锁死）` : `${cur.toFixed(2)} px/step`;
+
+    ctx.fillStyle = "#475569";
+    ctx.font = '600 10px ui-monospace, Menlo, monospace';
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(maxY.toFixed(1), padL - 4, padT + 4);
+    ctx.fillText("0.0", padL - 4, padT + ph);
+
+    ctx.font = '600 10.5px "Source Han Serif SC", serif';
+    ctx.textAlign = "center";
+    ctx.fillText("演化时间步 t  （趋于 0 代表陷入局部极小静态冻结）", padL + pw * 0.5, padT + ph + 5);
+
+    ctx.restore();
+  }
+
+  // Build Matrix Editor UI
+  function cellBgColor(val) {
+    const v = Math.max(-1, Math.min(1, val));
+    if (v >= 0) {
+      // Soft academic blue-green tint for attraction (+)
+      const a = 0.08 + 0.36 * v;
+      return `rgba(31, 90, 153, ${a.toFixed(3)})`;
+    } else {
+      // Soft SJTU red tint for repulsion (-)
+      const a = 0.08 + 0.36 * (-v);
+      return `rgba(204, 0, 0, ${a.toFixed(3)})`;
+    }
+  }
+
+  function rebuildMatrixUI() {
+    const K = state.numSpecies;
+    speciesCountLabel.textContent = `${K} 物种 (${K}×${K} 矩阵)`;
+    matrixGrid.style.gridTemplateColumns = `44px repeat(${K}, minmax(0, 1fr))`;
+    matrixGrid.innerHTML = "";
+
+    // Top-left corner
+    const corner = document.createElement("div");
+    corner.className = "mat-hdr";
+    corner.textContent = "i \\ j";
+    matrixGrid.appendChild(corner);
+
+    // Column headers
+    for (let j = 0; j < K; j++) {
+      const hdr = document.createElement("div");
+      hdr.className = "mat-hdr";
+      hdr.innerHTML = `<span class="dot-badge" style="background:${SPECIES_INFO[j].light}"></span>${SPECIES_INFO[j].name}`;
+      matrixGrid.appendChild(hdr);
+    }
+
+    // Rows
+    for (let i = 0; i < K; i++) {
+      const rhdr = document.createElement("div");
+      rhdr.className = "mat-hdr";
+      rhdr.innerHTML = `<span class="dot-badge" style="background:${SPECIES_INFO[i].light}"></span>${SPECIES_INFO[i].name}`;
+      matrixGrid.appendChild(rhdr);
+
+      for (let j = 0; j < K; j++) {
+        const cell = document.createElement("div");
+        const isSel = (i === state.selI && j === state.selJ) || (i === state.selJ && j === state.selI);
+        cell.className = "mat-cell" + (isSel ? " selected" : "");
+        const val = state.matrix[i][j];
+        cell.style.background = cellBgColor(val);
+        cell.style.color = Math.abs(val) > 0.65 ? "#111827" : "#1F2937";
+        cell.textContent = fmtSigned(val);
+
+        // Click + vertical drag to adjust value
+        const singlePerSpecies = (state.N <= state.numSpecies && i === j);
+        if (singlePerSpecies) {
+          cell.style.opacity = "0.42";
+          cell.title = `当前 N=${state.N} 每种颜色仅有 1 颗粒子，同种自作用项不产生力（增加粒子数后生效）`;
+        }
+        cell.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          if (!(state.N <= state.numSpecies && i === j)) {
+            state.selI = i;
+            state.selJ = j;
+          }
+          syncPairSlidersFromMatrix();
+          if (ev.button === 2) {
+            state.matrix[i][j] = Math.round(-state.matrix[i][j] * 20) / 20;
+            state.isSymmetrized = false;
+            syncPairSlidersFromMatrix();
+            rebuildMatrixUI();
+            wakeParticlesOnForceChange();
+            return;
+          }
+          const startY = ev.clientY;
+          const startVal = state.matrix[i][j];
+          let moved = false;
+          const onMove = (mev) => {
+            const dy = startY - mev.clientY;
+            if (Math.abs(dy) > 3) moved = true;
+            if (moved) {
+              const nv = Math.max(-1, Math.min(1, Math.round((startVal + dy / 75) * 20) / 20));
+              state.matrix[i][j] = nv;
+              state.isSymmetrized = false;
+              cell.textContent = fmtSigned(nv);
+              cell.style.background = cellBgColor(nv);
+              syncPairSlidersFromMatrix();
+              wakeParticlesOnForceChange();
+            }
+          };
+          const onUp = () => {
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+            rebuildMatrixUI();
+          };
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("mouseup", onUp);
+        });
+
+        cell.addEventListener("wheel", (wev) => {
+          wev.preventDefault();
+          if (!(state.N <= state.numSpecies && i === j)) {
+            state.selI = i;
+            state.selJ = j;
+          }
+          const delta = wev.deltaY < 0 ? 0.05 : -0.05;
+          const nv = Math.max(-1, Math.min(1, Math.round((state.matrix[i][j] + delta) * 20) / 20));
+          state.matrix[i][j] = nv;
+          state.isSymmetrized = false;
+          syncPairSlidersFromMatrix();
+          rebuildMatrixUI();
+          wakeParticlesOnForceChange();
+        }, { passive: false });
+        cell.addEventListener("contextmenu", (ev) => ev.preventDefault());
+        matrixGrid.appendChild(cell);
+      }
+    }
+  }
+
+  function syncPairSlidersFromMatrix() {
+    const K = state.numSpecies;
+    if (state.selI >= K) state.selI = 0;
+    if (state.selJ >= K) state.selJ = K > 1 ? 1 : 0;
+    const si = state.selI, sj = state.selJ;
+    const ni = SPECIES_INFO[si].name, nj = SPECIES_INFO[sj].name;
+
+    forcePairLabel.textContent = si === sj
+      ? `当前观测：${ni} 同种自交互`
+      : `实线：${ni}←${nj} | 虚线：${nj}←${ni}`;
+
+    lblAij.innerHTML = `${ni}受${nj}力 <i>a</i><sub>${ni}&larr;${nj}</sub>`;
+    lblAji.innerHTML = `${nj}受${ni}力 <i>a</i><sub>${nj}&larr;${ni}</sub>`;
+
+    const v1 = state.matrix[si][sj];
+    const v2 = state.matrix[sj][si];
+    rngAij.value = v1;
+    valAij.textContent = fmtSigned(v1);
+    rngAji.value = v2;
+    valAji.textContent = fmtSigned(v2);
+    rngAji.disabled = (si === sj);
+  }
+
+  // Apply a preset configuration cleanly
+  function applyPreset(preset) {
+    state.presetId = preset.id;
+    state.numSpecies = preset.K;
+    state.N = preset.N;
+    state.rmax = preset.rmax;
+    state.beta = preset.beta;
+    state.forceGain = preset.forceGain;
+    state.showRadii = preset.radii;
+    state.showVectors = preset.vectors;
+    state.showTrails = preset.trails;
+    state.wrapBounds = preset.wrap;
+    state.selI = preset.selI;
+    state.selJ = preset.selJ;
+    state.isSymmetrized = false;
+    state.savedAsymMatrix = null;
+    btnSymmetrize.textContent = "一键对称化冻死";
+    chkAntiLink.checked = (preset.id === "s1_chase");
+
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) {
+        state.matrix[i][j] = (i < preset.K && j < preset.K) ? preset.mat[i][j] : 0;
+      }
+    }
+
+    // Sync UI controls
+    rngN.value = state.N; valN.textContent = state.N;
+    rngBeta.value = state.beta; valBeta.textContent = state.beta.toFixed(2);
+    rngRmax.value = state.rmax; valRmax.textContent = `${state.rmax} px`;
+    rngForce.value = state.forceGain; valForce.textContent = `${state.forceGain.toFixed(1)}×`;
+
+    chkRadii.checked = state.showRadii;
+    chkVectors.checked = state.showVectors;
+    chkTrails.checked = state.showTrails;
+    chkWrap.checked = state.wrapBounds;
+
+    document.querySelectorAll("#presetBar .btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.pid === preset.id);
+    });
+
+    syncPairSlidersFromMatrix();
+    rebuildMatrixUI();
+    initParticles(preset.init);
+  }
+
+  function switchStage(stageNum) {
+    state.stage = stageNum;
+    document.querySelectorAll(".stage-tab").forEach((tab) => {
+      tab.classList.toggle("active", Number(tab.dataset.stage) === stageNum);
+    });
+    const st = STAGES[stageNum];
+    stageHint.textContent = st.hint;
+    insightBox.innerHTML = st.insight;
+
+    presetBar.innerHTML = `<span class="bar-label">本阶段实验预设：</span>`;
+    st.presets.forEach((p, idx) => {
+      const b = document.createElement("button");
+      b.className = "btn" + (idx === 0 ? " active" : "");
+      b.dataset.pid = p.id;
+      b.textContent = p.label;
+      b.addEventListener("click", () => applyPreset(p));
+      presetBar.appendChild(b);
+    });
+
+    applyPreset(st.presets[0]);
+  }
+
+  // Event Listeners
+  document.querySelectorAll(".stage-tab").forEach((tab) => {
+    tab.addEventListener("click", () => switchStage(Number(tab.dataset.stage)));
+  });
+
+  rngAij.addEventListener("input", () => {
+    const v = parseFloat(rngAij.value);
+    state.matrix[state.selI][state.selJ] = v;
+    valAij.textContent = fmtSigned(v);
+    if (state.selI === state.selJ) {
+      rngAji.value = v;
+      valAji.textContent = fmtSigned(v);
+    } else if (chkAntiLink.checked) {
+      state.matrix[state.selJ][state.selI] = -v;
+      rngAji.value = -v;
+      valAji.textContent = fmtSigned(-v);
+    }
+    state.isSymmetrized = false;
+    rebuildMatrixUI();
+    wakeParticlesOnForceChange();
+  });
+
+  rngAji.addEventListener("input", () => {
+    const v = parseFloat(rngAji.value);
+    state.matrix[state.selJ][state.selI] = v;
+    valAji.textContent = fmtSigned(v);
+    if (state.selI !== state.selJ && chkAntiLink.checked) {
+      state.matrix[state.selI][state.selJ] = -v;
+      rngAij.value = -v;
+      valAij.textContent = fmtSigned(-v);
+    }
+    state.isSymmetrized = false;
+    rebuildMatrixUI();
+    wakeParticlesOnForceChange();
+  });
+
+  rngAij.addEventListener("change", () => wakeParticlesOnForceChange(true));
+  rngAji.addEventListener("change", () => wakeParticlesOnForceChange(true));
+
+  chkAntiLink.addEventListener("change", () => {
+    if (chkAntiLink.checked && state.selI !== state.selJ) {
+      const v = parseFloat(rngAij.value);
+      state.matrix[state.selJ][state.selI] = -v;
+      rngAji.value = -v;
+      valAji.textContent = fmtSigned(-v);
+      rebuildMatrixUI();
+      wakeParticlesOnForceChange(true);
+    }
+  });
+
+  btnFlipAsym.addEventListener("click", () => {
+    const si = state.selI;
+    const sj = state.selI === state.selJ ? (state.numSpecies > 1 ? 1 : 0) : state.selJ;
+    state.selI = si;
+    state.selJ = sj;
+    state.matrix[si][sj] = 0.85;
+    state.matrix[sj][si] = -0.85;
+    chkAntiLink.checked = true;
+    state.isSymmetrized = false;
+    syncPairSlidersFromMatrix();
+    rebuildMatrixUI();
+    wakeParticlesOnForceChange();
+  });
+
+  rngN.addEventListener("input", () => {
+    const n = parseInt(rngN.value, 10);
+    valN.textContent = n;
+    resizePopulation(n);
+  });
+
+  rngBeta.addEventListener("input", () => {
+    state.beta = parseFloat(rngBeta.value);
+    valBeta.textContent = state.beta.toFixed(2);
+    computeForcesOnly();
+  });
+
+  rngRmax.addEventListener("input", () => {
+    state.rmax = parseInt(rngRmax.value, 10);
+    valRmax.textContent = `${state.rmax} px`;
+    computeForcesOnly();
+  });
+
+  rngForce.addEventListener("input", () => {
+    state.forceGain = parseFloat(rngForce.value);
+    valForce.textContent = `${state.forceGain.toFixed(1)}×`;
+  });
+
+  chkRadii.addEventListener("change", () => { state.showRadii = chkRadii.checked; });
+  chkVectors.addEventListener("change", () => { state.showVectors = chkVectors.checked; });
+  chkTrails.addEventListener("change", () => {
+    state.showTrails = chkTrails.checked;
+    state.trails = [];
+    if (state.showTrails && state.N <= 160) {
+      for (let i = 0; i < state.N; i++) state.trails.push([{ x: state.px[i], y: state.py[i] }]);
+    }
+  });
+  chkWrap.addEventListener("change", () => { state.wrapBounds = chkWrap.checked; });
+
+  btnPlayPause.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlayPause.textContent = state.running ? "暂停 (Space)" : "继续播放 (Space)";
+  });
+
+  btnStep.addEventListener("click", () => {
+    state.running = false;
+    btnPlayPause.textContent = "继续播放 (Space)";
+    stepSimulation();
+  });
+
+  btnReset.addEventListener("click", () => {
+    initParticles(currentInitMode);
+  });
+
+  btnSymmetrize.addEventListener("click", () => {
+    const K = state.numSpecies;
+    if (!state.isSymmetrized) {
+      // Save current asymmetric matrix so user can toggle back!
+      state.savedAsymMatrix = state.matrix.map((r) => r.slice());
+      for (let i = 0; i < K; i++) {
+        for (let j = i + 1; j < K; j++) {
+          const avg = Math.round(((state.matrix[i][j] + state.matrix[j][i]) * 0.5) * 20) / 20;
+          state.matrix[i][j] = avg;
+          state.matrix[j][i] = avg;
+        }
+      }
+      state.isSymmetrized = true;
+      btnSymmetrize.textContent = "恢复非对称活力";
+    } else if (state.savedAsymMatrix) {
+      for (let i = 0; i < 5; i++) {
+        for (let j = 0; j < 5; j++) state.matrix[i][j] = state.savedAsymMatrix[i][j];
+      }
+      state.isSymmetrized = false;
+      btnSymmetrize.textContent = "一键对称化冻死";
+    }
+    syncPairSlidersFromMatrix();
+    rebuildMatrixUI();
+    wakeParticlesOnForceChange();
+  });
+
+  btnRandMat.addEventListener("click", () => {
+    const K = state.numSpecies;
+    for (let i = 0; i < K; i++) {
+      for (let j = 0; j < K; j++) {
+        state.matrix[i][j] = Math.round((Math.random() * 1.9 - 0.95) * 20) / 20;
+      }
+    }
+    state.isSymmetrized = false;
+    btnSymmetrize.textContent = "一键对称化冻死";
+    syncPairSlidersFromMatrix();
+    rebuildMatrixUI();
+    wakeParticlesOnForceChange();
+  });
+
+  btnTheme.addEventListener("click", () => {
+    state.darkTheme = !state.darkTheme;
+    btnTheme.textContent = state.darkTheme ? "切换白底学术" : "切换暗底荧光";
+  });
+
+  // Direct mouse dragging of particles in Arena Canvas
+  function getArenaMousePos(ev) {
+    const rect = arenaCanvas.getBoundingClientRect();
+    return {
+      x: ev.clientX - rect.left,
+      y: ev.clientY - rect.top
+    };
+  }
+
+  arenaCanvas.addEventListener("mousedown", (ev) => {
+    const m = getArenaMousePos(ev);
+    let bestIdx = -1;
+    let bestD2 = (state.N <= 16 ? 34 : 20) ** 2;
+    for (let i = 0; i < state.N; i++) {
+      const d2 = (state.px[i] - m.x) ** 2 + (state.py[i] - m.y) ** 2;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx !== -1) {
+      state.dragIdx = bestIdx;
+      state.px[bestIdx] = m.x;
+      state.py[bestIdx] = m.y;
+      state.vx[bestIdx] = 0;
+      state.vy[bestIdx] = 0;
+      computeForcesOnly();
+    }
+  });
+
+  window.addEventListener("mousemove", (ev) => {
+    if (state.dragIdx !== -1) {
+      const m = getArenaMousePos(ev);
+      state.px[state.dragIdx] = Math.max(8, Math.min(state.width - 8, m.x));
+      state.py[state.dragIdx] = Math.max(8, Math.min(state.height - 8, m.y));
+      state.vx[state.dragIdx] = 0;
+      state.vy[state.dragIdx] = 0;
+      computeForcesOnly();
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    state.dragIdx = -1;
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener("keydown", (ev) => {
+    if (ev.target && ev.target.tagName === "INPUT") return;
+    if (ev.key >= "1" && ev.key <= "4") {
+      switchStage(Number(ev.key));
+    } else if (ev.code === "Space") {
+      ev.preventDefault();
+      btnPlayPause.click();
+    } else if (ev.key === "r" || ev.key === "R") {
+      btnReset.click();
+    } else if (ev.key === "ArrowRight") {
+      btnStep.click();
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    syncArenaDimensions();
+  });
+
+  // Main Animation Loop
+  let lastFpsTime = performance.now();
+  let frameCounter = 0;
+  function animate(now) {
+    frameCounter++;
+    if (now - lastFpsTime >= 500) {
+      state.fps = Math.round((frameCounter * 1000) / (now - lastFpsTime));
+      frameCounter = 0;
+      lastFpsTime = now;
+    }
+
+    if (state.running) {
+      stepSimulation();
+    } else {
+      computeForcesOnly();
+    }
+
+    renderArena();
+    renderForcePlot();
+    renderSpeedPlot();
+    requestAnimationFrame(animate);
+  }
+
+  // Boot at Stage 1 (or URL #stage=k)
+  const hashMatch = (window.location.hash || "").match(/stage=([1-4])/);
+  switchStage(hashMatch ? Number(hashMatch[1]) : 1);
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,3693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>传统梯度优化算法：原理、算例与失效边界交互实验 | 工程结构与仿生</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #fafafa;
+    --card-alt: #f8fafc;
+    --ink: #111827;
+    --body: #1f2937;
+    --muted: #526071;
+    --border: #dfe4ea;
+    --border-strong: #cbd5e1;
+    --red: #9E1B1E;
+    --red-bright: #CC0000;
+    --red-soft: #fef2f2;
+    --red-border: #fca5a5;
+    --blue: #1B4965;
+    --blue-soft: #eff6ff;
+    --green: #1E6B52;
+    --ochre: #B45309;
+    --purple: #6D28D9;
+    --slate: #64748B;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--body);
+    font-family: "Source Han Serif SC", "Source Han Serif", "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+    font-size: 14.8px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 18px 22px 52px;
+  }
+
+  /* Top course navigation bar */
+  .top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.2px;
+    color: var(--muted);
+  }
+  .top-nav .course-tag {
+    color: var(--red);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .top-nav .kbd-hint {
+    font-size: 12.2px;
+    color: var(--slate);
+  }
+  kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 11.2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--ink);
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+  }
+
+  /* Title block matching Beamer #F2F2F2 & #CC0000 academic aesthetic */
+  .hero-header {
+    background: #f4f4f5;
+    border-left: 4px solid var(--red-bright);
+    padding: 12px 18px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 18px;
+  }
+  .hero-header h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--red-bright);
+    letter-spacing: 0.01em;
+  }
+  .hero-header .subtitle {
+    margin: 0;
+    font-size: 13.6px;
+    color: #374151;
+  }
+
+  /* 6-Case Switcher Tabs */
+  .case-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 1020px) {
+    .case-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .case-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .case-tab {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 8px 10px;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .case-tab:hover {
+    border-color: var(--red);
+    background: var(--red-soft);
+  }
+  .case-tab .tab-id {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .case-tab .tab-name {
+    font-size: 13.4px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .case-tab.active {
+    background: var(--red);
+    border-color: var(--red);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(158, 27, 30, 0.18);
+  }
+  .case-tab.active .tab-id { color: rgba(255, 255, 255, 0.84); }
+  .case-tab.active .tab-name { color: #ffffff; }
+
+  /* Case Section Visibility */
+  .case-panel { display: none; }
+  .case-panel.active { display: block; }
+
+  /* Equation & Concept Banner */
+  .eq-banner {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+  }
+  .eq-formula {
+    font-size: 15.6px;
+    color: var(--ink);
+    font-family: "Times New Roman", "Latin Modern Math", "STIX Two Math", "Source Han Serif SC", Georgia, serif;
+  }
+  .eq-formula i { font-style: italic; }
+  .eq-formula b { font-weight: 700; }
+  .eq-formula .hl { color: var(--red-bright); font-weight: 700; }
+  .eq-slide-ref {
+    font-size: 12.4px;
+    color: var(--muted);
+  }
+
+  /* Preset & Playback Bar */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 9px 13px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 13px;
+  }
+  .preset-group, .play-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .bar-label {
+    font-size: 12.4px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-right: 2px;
+  }
+
+  button.btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12.5px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.13s ease;
+  }
+  button.btn:hover {
+    border-color: var(--red);
+    color: var(--red);
+    background: var(--red-soft);
+  }
+  button.btn.active {
+    background: var(--red);
+    border-color: var(--red);
+    color: #ffffff;
+    font-weight: 700;
+  }
+  button.btn.primary {
+    background: #1e293b;
+    border-color: #1e293b;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  button.btn.primary:hover {
+    background: var(--red);
+    border-color: var(--red);
+    color: #ffffff;
+  }
+
+  /* Workspace Grid */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(305px, 0.92fr);
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 940px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  .viz-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .dual-canvas-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .dual-canvas-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Canvas Card */
+  .card {
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 8px 13px;
+    background: var(--card-alt);
+    border-bottom: 1px solid var(--border);
+    font-size: 13.2px;
+  }
+  .card-title {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .card-hint {
+    font-size: 12px;
+    color: var(--slate);
+  }
+  .card-body {
+    padding: 12px 14px;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    background: #ffffff;
+  }
+  canvas.interactive {
+    cursor: crosshair;
+  }
+
+  /* Status Badge */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--ink);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge.good { border-color: #86efac; background: #f0fdf4; color: var(--green); }
+  .badge.warn { border-color: #fcd34d; background: #fffbeb; color: var(--ochre); }
+  .badge.bad  { border-color: var(--red-border); background: var(--red-soft); color: var(--red-bright); }
+  .badge.info { border-color: #93c5fd; background: var(--blue-soft); color: var(--blue); }
+
+  /* Controls Sidebar */
+  .ctrl-panel {
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .ctrl-sec-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border);
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ctrl-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12.8px;
+    color: var(--ink);
+  }
+  .ctrl-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.8px;
+    font-weight: 700;
+    color: var(--red);
+  }
+  .ctrl-sub {
+    font-size: 11.6px;
+    color: var(--slate);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--red);
+    cursor: pointer;
+    margin: 2px 0;
+  }
+
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.8px;
+  }
+  .check-list label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .check-list input[type="checkbox"], .check-list input[type="radio"] {
+    accent-color: var(--red);
+    cursor: pointer;
+  }
+  .swatch {
+    display: inline-block;
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* KPI Readout Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .kpi-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 7px 9px;
+  }
+  .kpi-lbl {
+    font-size: 11.3px;
+    color: var(--muted);
+  }
+  .kpi-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15.2px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kpi-num.red { color: var(--red-bright); }
+  .kpi-num.blue { color: var(--blue); }
+  .kpi-num.green { color: var(--green); }
+
+  /* Pure White Academic Three-Line Table (三线表, 零灰底填充) */
+  .table-wrap {
+    overflow-x: auto;
+    padding: 6px 12px 10px;
+    background: #ffffff;
+    min-height: 256px;
+  }
+  table.three-line {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.4px;
+    background: #ffffff;
+    border-top: 1.8px solid #111111;
+    border-bottom: 1.8px solid #111111;
+  }
+  table.three-line thead th {
+    background: #ffffff;
+    color: #000000;
+    font-weight: 700;
+    text-align: center;
+    padding: 5px 7px;
+    border-bottom: 1px solid #111111;
+  }
+  table.three-line tbody td {
+    text-align: center;
+    padding: 4px 7px;
+    color: #111827;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  table.three-line tbody tr.cur-step td {
+    color: var(--red-bright);
+    font-weight: 700;
+  }
+
+  /* Physical Intuition Takeaway Footer inside Case */
+  .takeaway {
+    margin-top: 12px;
+    padding: 10px 15px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-left: 3.5px solid var(--red);
+    border-radius: 4px;
+    font-size: 13.6px;
+    color: var(--ink);
+  }
+  .takeaway strong { color: var(--red-bright); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top-nav">
+    <div>
+      <a href="../../course_bionics.html" style="color:var(--red);font-weight:700;text-decoration:none;">&larr; 返回《工程结构与仿生》课程页</a>
+      &nbsp;&middot;&nbsp;
+      <span class="course-tag">仿生与优化算法</span>
+      <span> — 第一部分：传统梯度优化算法的原理、算例与本质缺陷</span>
+    </div>
+    <div class="kbd-hint">
+      快捷键：<kbd>1</kbd>–<kbd>6</kbd> 切换算例 · <kbd>Space</kbd> 播放/暂停 · <kbd>→</kbd> 单步推进 · <kbd>R</kbd> 重置
+    </div>
+  </div>
+
+  <header class="hero-header">
+    <h1>传统梯度法六大核心算例交互演示台</h1>
+    <p class="subtitle">与课堂课件数学模型严格同源 · 支持在函数曲线与二维等高线图上直接点击或拖拽起点观察演化轨迹</p>
+  </header>
+
+  <!-- 6 Canonical Case Tabs -->
+  <nav class="case-tabs" id="caseTabs">
+    <button class="case-tab active" data-case="1">
+      <span class="tab-id">算例 1 · 课件 S08–S09</span>
+      <span class="tab-name">一维抛物线与步长稳定性</span>
+    </button>
+    <button class="case-tab" data-case="2">
+      <span class="tab-id">算例 2 · 课件 S10–S13</span>
+      <span class="tab-name">狭长峡谷锯齿与动量/二阶法</span>
+    </button>
+    <button class="case-tab" data-case="3">
+      <span class="tab-id">算例 3 · 课件 S14</span>
+      <span class="tab-name">一维多峰与局部最优陷阱</span>
+    </button>
+    <button class="case-tab" data-case="4">
+      <span class="tab-id">算例 4 · 课件 S15–S16</span>
+      <span class="tab-name">吸引盆地与高维成功率雪崩</span>
+    </button>
+    <button class="case-tab" data-case="5">
+      <span class="tab-id">算例 5 · 课件 S17</span>
+      <span class="tab-name">鞍点滞留与平坦高原盲区</span>
+    </button>
+    <button class="case-tab" data-case="6">
+      <span class="tab-id">算例 6 · 课件 S18 &amp; S71</span>
+      <span class="tab-name">带噪 CFD 黑箱与离散失效</span>
+    </button>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- CASE 1: 1D Convex Parabola & Step Size Stability                      -->
+  <!-- ===================================================================== -->
+  <section class="case-panel active" id="case-1">
+    <div class="eq-banner">
+      <div class="eq-formula">
+        min <i>f</i>(<i>x</i>) = <i>a</i>(<i>x</i> &minus; 3)<sup>2</sup> + 2, &emsp;
+        <i>f'</i>(<i>x</i>) = 2<i>a</i>(<i>x</i> &minus; 3), &emsp;
+        <span class="hl"><i>x</i><sub><i>k</i>+1</sub> = <i>x<sub>k</sub></i> &minus; <i>&alpha;</i> <i>f'</i>(<i>x<sub>k</sub></i>)</span>
+        &emsp;(唯一全局最低点 <i>x</i><sup>*</sup> = 3, <i>f</i><sup>*</sup> = 2)
+      </div>
+      <div class="eq-slide-ref">理论稳定判据：|1 &minus; 2<i>a&alpha;</i>| &lt; 1 &hArr; 0 &lt; <i>&alpha;</i> &lt; 1/<i>a</i></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="preset-group" id="c1-presets">
+        <span class="bar-label">课堂预设：</span>
+        <button class="btn active" data-preset="hand">课件手算表 (&alpha;=0.25)</button>
+        <button class="btn" data-preset="slow">① 过小蜗牛爬 (&alpha;=0.05)</button>
+        <button class="btn" data-preset="good">② 适中理想 (&alpha;=0.30)</button>
+        <button class="btn" data-preset="newton">牛顿步一步到位 (&alpha;=0.50)</button>
+        <button class="btn" data-preset="osc">③ 偏大跨谷振荡 (&alpha;=0.90)</button>
+        <button class="btn" data-preset="div">④ 超界发散爆炸 (&alpha;=1.08)</button>
+      </div>
+      <div class="play-group">
+        <button class="btn primary" id="c1-play">▶ 动态播放</button>
+        <button class="btn" id="c1-step">单步 +1</button>
+        <button class="btn" id="c1-all">显示全轨迹</button>
+        <button class="btn" id="c1-reset">↺ 重置</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="viz-stack">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">一维凸抛物线迭代轨迹（点击或拖拽曲线改起点 <i>x</i><sub>0</sub>）</span>
+            <span class="badge good" id="c1-badge">单调平稳收敛</span>
+          </div>
+          <canvas id="c1-canvas" class="interactive" data-height="330" height="330" style="height:330px;"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">同步手算迭代三线表（对照课件 S08）</span>
+            <span class="card-hint" id="c1-step-indicator">当前展示至第 15 步</span>
+          </div>
+          <div class="table-wrap">
+            <table class="three-line">
+              <thead>
+                <tr>
+                  <th>迭代步 <i>k</i></th>
+                  <th>当前位置 <i>x<sub>k</sub></i></th>
+                  <th>一阶导数 <i>f'</i>(<i>x<sub>k</sub></i>)</th>
+                  <th>位移增量 &minus;<i>&alpha;f'</i>(<i>x<sub>k</sub></i>)</th>
+                  <th>目标函数值 <i>f</i>(<i>x<sub>k</sub></i>)</th>
+                  <th>距谷底误差 |<i>x<sub>k</sub></i> &minus; <i>x</i><sup>*</sup>|</th>
+                </tr>
+              </thead>
+              <tbody id="c1-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <aside class="ctrl-panel">
+        <h3 class="ctrl-sec-title">参数实时调节</h3>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>学习率（步长）<i>&alpha;</i></span>
+            <span class="ctrl-val" id="c1-alpha-val">0.25</span>
+          </div>
+          <input type="range" id="c1-alpha" min="0.02" max="1.15" step="0.01" value="0.25" />
+          <div class="ctrl-sub" id="c1-alpha-hint">最优一步步长 1/(2a) = 0.50 · 发散临界界 1/a = 1.00</div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>初始猜测位置 <i>x</i><sub>0</sub></span>
+            <span class="ctrl-val" id="c1-x0-val">0.00</span>
+          </div>
+          <input type="range" id="c1-x0" min="-1.50" max="6.80" step="0.05" value="0.00" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>抛物线曲率系数 <i>a</i></span>
+            <span class="ctrl-val" id="c1-a-val">1.00</span>
+          </div>
+          <input type="range" id="c1-a" min="0.50" max="2.00" step="0.05" value="1.00" />
+          <div class="ctrl-sub">二阶导数 <i>f''</i>(<i>x</i>) = 2<i>a</i>：坡度越陡，允许的稳定步长上限 1/<i>a</i> 越小</div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>最大迭代步数 <i>K</i></span>
+            <span class="ctrl-val" id="c1-kmax-val">15</span>
+          </div>
+          <input type="range" id="c1-kmax" min="1" max="35" step="1" value="15" />
+        </div>
+
+        <h3 class="ctrl-sec-title">几何辅助显示</h3>
+        <div class="check-list">
+          <label><input type="checkbox" id="c1-show-tangent" checked /> 显示当前步局部切线（一阶近似）</label>
+          <label><input type="checkbox" id="c1-show-newton" /> 叠加牛顿法局部二次模型（S12）</label>
+        </div>
+
+        <h3 class="ctrl-sec-title">当前收敛状态指标</h3>
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-lbl">误差缩放因子 1&minus;2<i>a&alpha;</i></div>
+            <div class="kpi-num red" id="c1-kpi-factor">+0.500</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">当前位置 <i>x<sub>k</sub></i></div>
+            <div class="kpi-num" id="c1-kpi-xk">3.000</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">当前目标值 <i>f</i>(<i>x<sub>k</sub></i>)</div>
+            <div class="kpi-num blue" id="c1-kpi-fk">2.000</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">达 |<i>x<sub>k</sub></i>&minus;3|&lt;10<sup>&minus;2</sup> 步数</div>
+            <div class="kpi-num green" id="c1-kpi-steps">9 步</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="takeaway">
+      <strong>物理直觉小结：</strong>每步误差满足 <i>x</i><sub><i>k</i>+1</sub> &minus; <i>x</i><sup>*</sup> = (1 &minus; 2<i>a&alpha;</i>)(<i>x<sub>k</sub></i> &minus; <i>x</i><sup>*</sup>)。当 0 &lt; <i>&alpha;</i> &lt; 1/(2<i>a</i>) 时从同侧单调滑入谷底；当 1/(2<i>a</i>) &lt; <i>&alpha;</i> &lt; 1/<i>a</i> 时跨过谷底来回跳跃衰减；一旦 <strong><i>&alpha;</i> &gt; 1/<i>a</i></strong>，每一步都会跳到对面更高的山坡上导致发散爆炸。
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- CASE 2: 2D Ill-Conditioned Canyon, Momentum, BFGS & KKT               -->
+  <!-- ===================================================================== -->
+  <section class="case-panel" id="case-2">
+    <div class="eq-banner">
+      <div class="eq-formula">
+        min <i>f</i>(<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>) = &frac12;(<i>u</i><sub>1</sub><sup>2</sup> + <i>&kappa;</i> <i>u</i><sub>2</sub><sup>2</sup>), &emsp;
+        条件数 <span class="hl"><i>&kappa;</i> = <i>&lambda;</i><sub>max</sub> / <i>&lambda;</i><sub>min</sub></span>, &emsp;
+        动量更新：<b><i>v</i></b><sub><i>k</i>+1</sub> = <i>&beta;</i><b><i>v</i></b><sub><i>k</i></sub> &minus; <i>&alpha;</i>&nabla;<i>f</i>(<b><i>x</i></b><sub><i>k</i></sub>)
+      </div>
+      <div class="eq-slide-ref">变量敏感度悬殊时，负梯度垂直于等高线而非指向谷底</div>
+    </div>
+
+    <div class="toolbar">
+      <div class="preset-group" id="c2-presets">
+        <span class="bar-label">课堂预设：</span>
+        <button class="btn active" data-preset="momentum">课件动量对比 (&kappa;=15, &beta;=0.72)</button>
+        <button class="btn" data-preset="exact">精确线搜索 90° 正交锯齿</button>
+        <button class="btn" data-preset="well">良态圆碗 (&kappa;=1.5)</button>
+        <button class="btn" data-preset="severe">严重病态 + 拟牛顿 BFGS (&kappa;=35)</button>
+        <button class="btn" data-preset="kkt">开启约束边界滑行 (S13 KKT)</button>
+      </div>
+      <div class="play-group">
+        <button class="btn primary" id="c2-play">▶ 动态播放</button>
+        <button class="btn" id="c2-step">单步 +1</button>
+        <button class="btn" id="c2-all">显示全轨迹</button>
+        <button class="btn" id="c2-reset">↺ 重置</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="viz-stack">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">二维峡谷等高线与多算法轨迹同台对比（点击或拖拽画布改起点 <b><i>x</i></b><sub>0</sub>）</span>
+            <span class="badge info" id="c2-badge">条件数 &kappa; = 15.0</span>
+          </div>
+          <canvas id="c2-contour" class="interactive" data-height="335" height="335" style="height:335px;"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">目标函数误差下降曲线 log<sub>10</sub>(<i>f</i>(<b><i>x</i></b><sub><i>k</i></sub>) &minus; <i>f</i><sup>*</sup>)（对数坐标）</span>
+            <span class="card-hint">斜率越陡代表收敛速度越快</span>
+          </div>
+          <canvas id="c2-conv" data-height="195" height="195" style="height:195px;"></canvas>
+        </div>
+      </div>
+
+      <aside class="ctrl-panel">
+        <h3 class="ctrl-sec-title">同台对比算法开关</h3>
+        <div class="check-list">
+          <label><input type="checkbox" id="c2-alg-gd" checked /><span class="swatch" style="background:#526071"></span> 标准梯度下降（固定步长 <i>&alpha;</i>）</label>
+          <label><input type="checkbox" id="c2-alg-exact" /><span class="swatch" style="background:#B45309"></span> 最速下降（精确线搜索正交锯齿）</label>
+          <label><input type="checkbox" id="c2-alg-mom" checked /><span class="swatch" style="background:#CC0000"></span> 重球动量法（Momentum, <i>&beta;</i>）</label>
+          <label><input type="checkbox" id="c2-alg-adam" /><span class="swatch" style="background:#6D28D9"></span> Adam 自适应矩估计</label>
+          <label><input type="checkbox" id="c2-alg-bfgs" /><span class="swatch" style="background:#1B4965"></span> 拟牛顿法 BFGS（边走边学曲率）</label>
+          <label><input type="checkbox" id="c2-alg-newton" /><span class="swatch" style="background:#1E6B52"></span> 二阶牛顿法（曲率求逆一步到位）</label>
+        </div>
+
+        <h3 class="ctrl-sec-title">地形与超参数调节</h3>
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>峡谷条件数 <i>&kappa;</i></span>
+            <span class="ctrl-val" id="c2-kappa-val">15.0</span>
+          </div>
+          <input type="range" id="c2-kappa" min="1.0" max="45.0" step="0.5" value="15.0" />
+          <div class="ctrl-sub" id="c2-lr-limit">固定步长稳定上限 2/&kappa; = 0.133</div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>基础步长 <i>&alpha;</i></span>
+            <span class="ctrl-val" id="c2-alpha-val">0.110</span>
+          </div>
+          <input type="range" id="c2-alpha" min="0.010" max="0.220" step="0.005" value="0.110" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>动量惯性系数 <i>&beta;</i></span>
+            <span class="ctrl-val" id="c2-beta-val">0.72</span>
+          </div>
+          <input type="range" id="c2-beta" min="0.00" max="0.95" step="0.02" value="0.72" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>峡谷旋转角 <i>&theta;</i></span>
+            <span class="ctrl-val" id="c2-theta-val">0°</span>
+          </div>
+          <input type="range" id="c2-theta" min="0" max="45" step="1" value="0" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>展示迭代步数 <i>K</i></span>
+            <span class="ctrl-val" id="c2-kmax-val">30</span>
+          </div>
+          <input type="range" id="c2-kmax" min="5" max="60" step="1" value="30" />
+        </div>
+
+        <h3 class="ctrl-sec-title">工程约束扩展（课件 S13）</h3>
+        <div class="check-list">
+          <label><input type="checkbox" id="c2-use-kkt" /> 施加线性不等式约束 <i>g</i>(<b><i>x</i></b>) &le; 0</label>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-lbl">起点 <b><i>x</i></b><sub>0</sub></div>
+            <div class="kpi-num" id="c2-kpi-x0">(4.20, 1.10)</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">标准 GD 末步误差</div>
+            <div class="kpi-num" id="c2-kpi-gd">5.8e-3</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">动量法末步误差</div>
+            <div class="kpi-num red" id="c2-kpi-mom">1.3e-4</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">BFGS / 牛顿末步误差</div>
+            <div class="kpi-num blue" id="c2-kpi-sec">&lt; 1e-12</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="takeaway">
+      <strong>物理直觉小结：</strong>狭长峡谷短轴陡壁迫使标准梯度下降取极小步长并在两壁间反复锯齿横跳；<strong>动量法</strong>借历史惯性抵消短轴正负交替分量、累加谷底同向推进分量；<strong>牛顿与拟牛顿（BFGS）</strong>则用曲率信息把椭圆峡谷重新拉回正圆碗，从根源消除折返。
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- CASE 3: 1D Multimodal Local Minima Trap                               -->
+  <!-- ===================================================================== -->
+  <section class="case-panel" id="case-3">
+    <div class="eq-banner">
+      <div class="eq-formula">
+        min <i>f</i>(<i>x</i>) = 0.1<i>x</i><sup>2</sup> &minus; <i>A</i> cos(2.1<i>x</i>) + <i>b x</i> + 1.5
+        &emsp;(课件参数 <i>A</i> = 1.0, <i>b</i> = 0.16 时全局最优 <span class="hl"><i>x</i><sup>*</sup> &approx; &minus;0.035, <i>f</i><sup>*</sup> &approx; 0.50</span>)
+      </div>
+      <div class="eq-slide-ref">纯梯度下坡如同蒙眼下山，绝不接受数值变差，无法翻越山脊势垒</div>
+    </div>
+
+    <div class="toolbar">
+      <div class="preset-group" id="c3-presets">
+        <span class="bar-label">课堂预设：</span>
+        <button class="btn active" data-preset="tri">课件 A/B/C 三初值同台</button>
+        <button class="btn" data-preset="left">初值 A (x₀=&minus;3.6 → 左陷阱)</button>
+        <button class="btn" data-preset="right">初值 B (x₀=+3.8 → 右陷阱)</button>
+        <button class="btn" data-preset="mid">初值 C (x₀=+1.2 → 全局最优)</button>
+        <button class="btn" data-preset="mom_escape">重球大惯性冲过山脊 (&beta;=0.90)</button>
+        <button class="btn" data-preset="newton_trap">非凸山脊牛顿法吸向峰顶！</button>
+      </div>
+      <div class="play-group">
+        <button class="btn primary" id="c3-play">▶ 动态播放</button>
+        <button class="btn" id="c3-step">单步 +1</button>
+        <button class="btn" id="c3-all">显示全轨迹</button>
+        <button class="btn" id="c3-reset">↺ 重置</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="viz-stack">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">一维多峰非凸地形与吸引盆地分界（点击或拖拽曲线任意设初值 <i>x</i><sub>0</sub>）</span>
+            <span class="badge warn" id="c3-badge">三初值对比模式</span>
+          </div>
+          <canvas id="c3-canvas" class="interactive" data-height="390" height="390" style="height:390px;"></canvas>
+        </div>
+      </div>
+
+      <aside class="ctrl-panel">
+        <h3 class="ctrl-sec-title">演示模式与算法选择</h3>
+        <div class="check-list">
+          <label><input type="checkbox" id="c3-tri-mode" checked /> 同时展示课件 A / B / C 三条轨迹</label>
+          <label><input type="radio" name="c3-alg" value="gd" checked /> 标准梯度下降（单调下坡）</label>
+          <label><input type="radio" name="c3-alg" value="mom" /> 重球动量法（测试惯性冲坡能力）</label>
+          <label><input type="radio" name="c3-alg" value="newton" /> 纯牛顿法（观察负曲率 <i>f''</i>&lt;0 误导）</label>
+        </div>
+
+        <h3 class="ctrl-sec-title">初值与地形调制参数</h3>
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>自由探索初值 <i>x</i><sub>0</sub></span>
+            <span class="ctrl-val" id="c3-x0-val">3.80</span>
+          </div>
+          <input type="range" id="c3-x0" min="-4.20" max="4.20" step="0.02" value="3.80" />
+          <div class="ctrl-sub">点击画布将自动切至单初值探索模式</div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>学习率（步长）<i>&alpha;</i></span>
+            <span class="ctrl-val" id="c3-alpha-val">0.08</span>
+          </div>
+          <input type="range" id="c3-alpha" min="0.02" max="0.35" step="0.01" value="0.08" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>动量系数 <i>&beta;</i>（动量模式生效）</span>
+            <span class="ctrl-val" id="c3-beta-val">0.88</span>
+          </div>
+          <input type="range" id="c3-beta" min="0.00" max="0.96" step="0.02" value="0.88" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>多峰余弦起伏幅值 <i>A</i></span>
+            <span class="ctrl-val" id="c3-amp-val">1.00</span>
+          </div>
+          <input type="range" id="c3-amp" min="0.00" max="1.60" step="0.05" value="1.00" />
+          <div class="ctrl-sub">从 <i>A</i>=0 凸碗调至 <i>A</i>=1.0 观察局部浅坑如何长出</div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>非对称倾斜项 <i>b</i></span>
+            <span class="ctrl-val" id="c3-tilt-val">0.16</span>
+          </div>
+          <input type="range" id="c3-tilt" min="-0.35" max="0.35" step="0.01" value="0.16" />
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-lbl">自由初值收敛位置</div>
+            <div class="kpi-num" id="c3-kpi-xf">2.821</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">收敛目标值 <i>f</i><sub>end</sub></div>
+            <div class="kpi-num red" id="c3-kpi-ff">1.807</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">真实全局最优 <i>f</i><sup>*</sup></div>
+            <div class="kpi-num green" id="c3-kpi-fstar">0.497</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">全局盆地宽度占比</div>
+            <div class="kpi-num blue" id="c3-kpi-share">36.4%</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="takeaway">
+      <strong>物理直觉小结：</strong>山峰顶点（<i>f'</i> = 0, <i>f''</i> &lt; 0）构成了互不相通的分水岭；一阶梯度法落在哪个盆地就注定被锁死在对应局部谷底，而纯二阶牛顿法在山脊负曲率区（<i>f''</i> &lt; 0）甚至会<strong>反向跳上峰顶</strong>。
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- CASE 4: 2D Attraction Basins & High-D Rastrigin Collapse              -->
+  <!-- ===================================================================== -->
+  <section class="case-panel" id="case-4">
+    <div class="eq-banner">
+      <div class="eq-formula">
+        min <i>f</i>(<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>) = (<i>x</i><sub>1</sub><sup>2</sup> + <i>x</i><sub>2</sub> &minus; 11)<sup>2</sup> + (<i>x</i><sub>1</sub> + <i>x</i><sub>2</sub><sup>2</sup> &minus; 7)<sup>2</sup> + <i>c</i><sub>1</sub><i>x</i><sub>1</sub> + <i>c</i><sub>2</sub><i>x</i><sub>2</sub>
+        &emsp;(课件 S15：全局最优盆地仅占 <span class="hl">26.8%</span>，逾七成随机初值掉坑)
+      </div>
+      <div class="eq-slide-ref">高维 Rastrigin 函数局部坑数 ~10<sup><i>d</i></sup>，随机多起点重启迅速失效</div>
+    </div>
+
+    <div class="toolbar">
+      <div class="preset-group" id="c4-presets">
+        <span class="bar-label">课堂交互：</span>
+        <button class="btn active" data-preset="quad">课件四邻近起点分道扬镳</button>
+        <button class="btn" data-preset="razor">鞍点分水岭毫厘之差 (&delta;=0.06)</button>
+        <button class="btn" data-preset="scatter">🎲 随机撒 120 个起点实测归宿</button>
+      </div>
+      <div class="play-group">
+        <button class="btn primary" id="c4-run-rastrigin">↻ 重跑高维 Rastrigin 随机重启实验</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="viz-stack">
+        <div class="dual-canvas-grid">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">(a) 多峰地形与吸引盆地地图（点击/拖拽中心点）</span>
+              <span class="badge bad" id="c4-basin-badge">全局盆地占比 26.8%</span>
+            </div>
+            <canvas id="c4-basin" class="interactive" data-height="330" height="330" style="height:330px;"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">(b) 四个吸引盆地面积 / 随机撒点归宿分布</span>
+              <span class="card-hint">逾七成初值落入次优陷阱</span>
+            </div>
+            <canvas id="c4-bars" data-height="330" height="330" style="height:330px;"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">(c) 算例 4 深化（课件 S16）：<i>d</i> 维 Rastrigin 多峰函数随机重启梯度法全局命中率“雪崩”</span>
+            <span class="badge warn" id="c4-rast-badge">100 次随机重启实测</span>
+          </div>
+          <canvas id="c4-rastrigin" data-height="190" height="190" style="height:190px;"></canvas>
+        </div>
+      </div>
+
+      <aside class="ctrl-panel">
+        <h3 class="ctrl-sec-title">二维吸引盆地参数</h3>
+        <div class="check-list">
+          <label><input type="checkbox" id="c4-show-map" checked /> 叠加四色吸引盆地分水岭底图</label>
+          <label><input type="checkbox" id="c4-quad-mode" checked /> 发射微扰四邻近起点 (&pm;<i>&delta;</i>, &pm;<i>&delta;</i>)</label>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>四起点微扰间距 <i>&delta;</i></span>
+            <span class="ctrl-val" id="c4-delta-val">0.55</span>
+          </div>
+          <input type="range" id="c4-delta" min="0.03" max="1.40" step="0.01" value="0.55" />
+          <div class="ctrl-sub">把中心拖到分水岭交汇处、调小 &delta; 观察极端敏感性</div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>地形倾斜系数 <i>c</i><sub>1</sub></span>
+            <span class="ctrl-val" id="c4-c1-val">3.20</span>
+          </div>
+          <input type="range" id="c4-c1" min="-4.00" max="5.00" step="0.20" value="3.20" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>地形倾斜系数 <i>c</i><sub>2</sub></span>
+            <span class="ctrl-val" id="c4-c2-val">-2.00</span>
+          </div>
+          <input type="range" id="c4-c2" min="-4.00" max="4.00" step="0.20" value="-2.00" />
+        </div>
+
+        <h3 class="ctrl-sec-title">高维 Rastrigin 重启实验（S16）</h3>
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>每个维度随机重启次数 <i>N</i></span>
+            <span class="ctrl-val" id="c4-nrest-val">100</span>
+          </div>
+          <input type="range" id="c4-nrest" min="20" max="300" step="20" value="100" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>波纹调制强度 <i>A</i><sub>rast</sub></span>
+            <span class="ctrl-val" id="c4-arast-val">10.0</span>
+          </div>
+          <input type="range" id="c4-arast" min="2.0" max="14.0" step="1.0" value="10.0" />
+          <div class="ctrl-sub">标准 Rastrigin 取 10：在 [-4.5, 4.5]<sup><i>d</i></sup> 内约有 9<sup><i>d</i></sup> 个极小坑</div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-lbl">全局最优谷底值</div>
+            <div class="kpi-num red" id="c4-kpi-gmin">-15.3</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">全局盆地面积占比</div>
+            <div class="kpi-num red" id="c4-kpi-gpct">26.8%</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">1D 重启命中率</div>
+            <div class="kpi-num blue" id="c4-kpi-r1d">11.0%</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">5D / 10D 命中率</div>
+            <div class="kpi-num bad" id="c4-kpi-rhigh" style="color:#CC0000">0.0% / 0.0%</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="takeaway">
+      <strong>物理直觉小结：</strong>二维多峰地形中紧挨分水岭的四个初值仅差毫厘便滑向四个深浅悬殊的山谷；当设计变量增至 5 维、10 维以上时，局部浅坑数量呈指数级爆炸，全局最优盆地体积占比趋近于零，<strong>靠“随机多撒几百个起点跑梯度法”在算力上彻底破产</strong>。
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- CASE 5: Saddle Point Stagnation & Flat Plateau Blind Zone             -->
+  <!-- ===================================================================== -->
+  <section class="case-panel" id="case-5">
+    <div class="eq-banner">
+      <div class="eq-formula">
+        陷阱 A（马鞍面）：<i>f</i>(<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>) = &frac12;(<i>x</i><sub>2</sub><sup>2</sup> &minus; <i>&gamma;x</i><sub>1</sub><sup>2</sup>) &emsp;|&emsp;
+        陷阱 B（平坦高原）：<i>f</i>(<i>x</i>) = &minus;0.6 e<sup>&minus;(<i>x</i>+2)<sup>2</sup>/<i>w</i><sup>2</sup></sup> &minus; 1.8 e<sup>&minus;(<i>x</i>&minus;1.5)<sup>2</sup>/(1.25<i>w</i><sup>2</sup>)</sup>
+      </div>
+      <div class="eq-slide-ref">课件 S17：&nabla;<i>f</i> &approx; <b>0</b> 并不意味着到达最优谷底！</div>
+    </div>
+
+    <div class="toolbar">
+      <div class="preset-group" id="c5-presets">
+        <span class="bar-label">课堂预设：</span>
+        <button class="btn active" data-preset="default">课件默认（近稳定流形滞留 + 高原停摆）</button>
+        <button class="btn" data-preset="dead">精确落入稳定流形 (&epsilon;=0 → 永久锁死鞍点！)</button>
+        <button class="btn" data-preset="newton_saddle">纯牛顿法直接吸进鞍点 (0,0)！</button>
+        <button class="btn" data-preset="plateau_escape">高原初值移至盆地边缘 (x₀=+0.55 → 滑入全局谷底)</button>
+      </div>
+      <div class="play-group">
+        <button class="btn primary" id="c5-play">▶ 动态播放</button>
+        <button class="btn" id="c5-step">单步 +1</button>
+        <button class="btn" id="c5-all">显示全轨迹</button>
+        <button class="btn" id="c5-reset">↺ 重置</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="viz-stack">
+        <div class="dual-canvas-grid">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">陷阱 A：二维马鞍面 (0,0) 附近漫长滞留（可点击改起点）</span>
+              <span class="badge warn" id="c5-saddle-badge">鞍点附近严重减速</span>
+            </div>
+            <canvas id="c5-saddle" class="interactive" data-height="315" height="315" style="height:315px;"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">陷阱 B：平坦高原零梯度盲区（点击/拖拽红点初值）</span>
+              <span class="badge bad" id="c5-plat-badge">‖&nabla;f‖ &approx; 0 原地停摆！</span>
+            </div>
+            <canvas id="c5-plateau" class="interactive" data-height="315" height="315" style="height:315px;"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">马鞍面演化历程：函数值 <i>f</i>(<b><i>x</i></b><sub><i>k</i></sub>) 与梯度范数 ‖&nabla;<i>f</i>(<b><i>x</i></b><sub><i>k</i></sub>)‖ 随步数 <i>k</i> 的平台期停滞</span>
+            <span class="card-hint">靠近鞍点时斜率微乎其微，极易误触收敛停止判据</span>
+          </div>
+          <canvas id="c5-history" data-height="175" height="175" style="height:175px;"></canvas>
+        </div>
+      </div>
+
+      <aside class="ctrl-panel">
+        <h3 class="ctrl-sec-title">陷阱 A · 马鞍面参数</h3>
+        <div class="check-list">
+          <label><input type="checkbox" id="c5-alg-mom" /> 叠加重球动量法（惯性加速逃离鞍点）</label>
+          <label><input type="checkbox" id="c5-alg-newton" /> 叠加未修正纯牛顿法（直跳鞍点锁死）</label>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>横向微扰初值 <i>&epsilon;</i> = <i>x</i><sub>1,0</sub></span>
+            <span class="ctrl-val" id="c5-eps-val">0.003</span>
+          </div>
+          <input type="range" id="c5-eps" min="0.000" max="0.150" step="0.001" value="0.003" />
+          <div class="ctrl-sub"><i>x</i><sub>2,0</sub> = 2.10；<i>&epsilon;</i> 越小，在鞍点 (0,0) 滞留步数越长</div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>逃逸方向负曲率 <i>&gamma;</i></span>
+            <span class="ctrl-val" id="c5-gamma-val">0.85</span>
+          </div>
+          <input type="range" id="c5-gamma" min="0.20" max="1.50" step="0.05" value="0.85" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>学习率 <i>&alpha;</i></span>
+            <span class="ctrl-val" id="c5-alpha-val">0.16</span>
+          </div>
+          <input type="range" id="c5-alpha" min="0.04" max="0.30" step="0.01" value="0.16" />
+        </div>
+
+        <h3 class="ctrl-sec-title">陷阱 B · 平坦高原参数</h3>
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>高原测试初值 <i>x</i><sub>0,B</sub></span>
+            <span class="ctrl-val" id="c5-px0-val">-0.35</span>
+          </div>
+          <input type="range" id="c5-px0" min="-3.60" max="3.60" step="0.05" value="-0.35" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>势阱宽度系数 <i>w</i></span>
+            <span class="ctrl-val" id="c5-pw-val">0.56</span>
+          </div>
+          <input type="range" id="c5-pw" min="0.35" max="1.05" step="0.03" value="0.56" />
+          <div class="ctrl-sub"><i>w</i> 越小势阱越窄，中央零梯度高原盲区越宽</div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-lbl">鞍点滞留步数 (‖&nabla;<i>f</i>‖&lt;0.15)</div>
+            <div class="kpi-num red" id="c5-kpi-stall">21 步</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">高原初值斜率 |<i>f'</i>(<i>x</i><sub>0,B</sub>)|</div>
+            <div class="kpi-num red" id="c5-kpi-pgrad">3.4e-4</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="takeaway">
+      <strong>物理直觉小结：</strong>高维空间中绝大多数驻点（&nabla;<i>f</i> = <b>0</b>）都是某些方向上弯、另一些方向下弯的<strong>马鞍面</strong>，轨迹靠近稳定流形时会陷入漫长停滞；而在物理响应饱和的<strong>平坦高原</strong>上，梯度彻底归零，算法提示“梯度已收敛”却只是停在盲区。
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- CASE 6: Noisy CFD/FEA Blackbox & Discrete Variables                   -->
+  <!-- ===================================================================== -->
+  <section class="case-panel" id="case-6">
+    <div class="eq-banner">
+      <div class="eq-formula">
+        有限差分梯度：<span class="hl"><i>g</i><sub>FD</sub>(<i>x</i>) = [<i>f</i>(<i>x</i> + <i>h</i>) &minus; <i>f</i>(<i>x</i>)] / <i>h</i></span>, &emsp;
+        带噪仿真输出：<i>f</i>(<i>x</i>) = <i>f</i><sub>macro</sub>(<i>x</i>) + <i>&sigma;</i><sub>noise</sub> &eta;(<i>x</i>)
+      </div>
+      <div class="eq-slide-ref">前后呼应课件 S18 与第六部分 S71（WaterLily 翼型 CFD 网格切割毛刺）</div>
+    </div>
+
+    <div class="toolbar">
+      <div class="preset-group" id="c6-presets">
+        <span class="bar-label">课堂预设：</span>
+        <button class="btn active" data-preset="micro_trap">AI 默认微步长翻车 (h=0.005 → 卡死微毛刺坑！)</button>
+        <button class="btn" data-preset="macro_h">调大宏观差分步长 (h=0.285 → 跨过细毛刺)</button>
+        <button class="btn" data-preset="clean">无噪声理想光滑基线 (&sigma;=0)</button>
+        <button class="btn" data-preset="pso_win">叠加无导数粒子群小队（免梯度直达谷底）</button>
+      </div>
+      <div class="play-group">
+        <button class="btn primary" id="c6-play">▶ 动态播放</button>
+        <button class="btn" id="c6-step">单步 +1</button>
+        <button class="btn" id="c6-all">显示全轨迹</button>
+        <button class="btn" id="c6-reset">↺ 重置</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="viz-stack">
+        <div class="dual-canvas-grid">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">场景 A：含网格/统计毛刺的 CFD/FEA 仿真黑箱（点击改起点）</span>
+              <span class="badge bad" id="c6-noise-badge">测出虚假反斜率卡死！</span>
+            </div>
+            <canvas id="c6-noisy" class="interactive" data-height="315" height="315" style="height:315px;"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">场景 B：离散工程规格编号（点击型钢型号 #1–#12 设起点）</span>
+              <span class="badge warn" id="c6-disc-badge">连续导数不存在</span>
+            </div>
+            <canvas id="c6-discrete" class="interactive" data-height="315" height="315" style="height:315px;"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">深度破案（对照课件 S71）：当前差分步长 <i>h</i> 测得的表观斜率 <i>g</i><sub>FD</sub>(<i>x</i>) vs 真实宏观导数 <i>f'</i><sub>macro</sub>(<i>x</i>)</span>
+            <span class="card-hint">粉红阴影区 = 差分斜率与真实下坡方向完全相反（欺骗算法倒退！）</span>
+          </div>
+          <canvas id="c6-gradscan" data-height="175" height="175" style="height:175px;"></canvas>
+        </div>
+      </div>
+
+      <aside class="ctrl-panel">
+        <h3 class="ctrl-sec-title">场景 A · CFD 噪声与差分参数</h3>
+        <div class="check-list">
+          <label><input type="checkbox" id="c6-show-pso" /> 同台放出 6 粒子无导数 PSO 小队对比</label>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>有限差分步长 <i>h</i></span>
+            <span class="ctrl-val" id="c6-h-val">0.005</span>
+          </div>
+          <input type="range" id="c6-h" min="0.001" max="0.400" step="0.001" value="0.005" />
+          <div class="ctrl-sub"><i>h</i> 过小时噪声被放大 <i>&sigma;/h</i> 倍，斜率彻底失真</div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>仿真数值噪声幅值 <i>&sigma;</i><sub>noise</sub></span>
+            <span class="ctrl-val" id="c6-sigma-val">0.11</span>
+          </div>
+          <input type="range" id="c6-sigma" min="0.00" max="0.24" step="0.01" value="0.11" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>起点设计参数 <i>x</i><sub>0</sub></span>
+            <span class="ctrl-val" id="c6-x0-val">-2.35</span>
+          </div>
+          <input type="range" id="c6-x0" min="-2.80" max="2.80" step="0.05" value="-2.35" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row">
+            <span>更新步长系数 <i>&alpha;</i></span>
+            <span class="ctrl-val" id="c6-alpha-val">0.04</span>
+          </div>
+          <input type="range" id="c6-alpha" min="0.01" max="0.20" step="0.01" value="0.04" />
+        </div>
+
+        <h3 class="ctrl-sec-title">场景 B · 离散规格搜索策略</h3>
+        <div class="check-list">
+          <label><input type="radio" name="c6-disc-alg" value="grad" checked /> 连续导数法（台阶内 d<i>f</i>/d<i>x</i>=0 原地不动）</label>
+          <label><input type="radio" name="c6-disc-alg" value="hill" /> 相邻型号贪心爬山（卡死在局部坑 #4）</label>
+          <label><input type="radio" name="c6-disc-alg" value="meta" /> 仿生概率跨步搜索（翻越 #5 命中 #7）</label>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-lbl">虚假反斜率区间占比</div>
+            <div class="kpi-num red" id="c6-kpi-wrong">42.5%</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">FD-GD 收敛落点</div>
+            <div class="kpi-num" id="c6-kpi-end">-1.86</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">宏观真实最优 <i>x</i><sup>*</sup></div>
+            <div class="kpi-num green">0.50 (f*=0.50)</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">离散搜索落点</div>
+            <div class="kpi-num blue" id="c6-kpi-disc">#1 (f=8.2)</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="takeaway">
+      <strong>物理直觉小结：</strong>工业 CFD 与有限元黑箱普遍存在网格切割与非定常统计毛刺，微步长差分会将数值噪声放大 <i>&sigma;/h</i> 倍而频繁测出<strong>虚假反斜率</strong>；加上型钢规格、铺层角等离散组合变量根本不可导，这正是工程界引入<strong>无需导数的仿生群体智能算法（ACO / PSO / GA）</strong>的核心动因。
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const FONT_SERIF = '"Source Han Serif SC", "Source Han Serif", "Songti SC", Georgia, serif';
+  const FONT_MONO  = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  const COLORS = {
+    red: '#CC0000',
+    sjtu: '#9E1B1E',
+    blue: '#1B4965',
+    green: '#1E6B52',
+    ochre: '#B45309',
+    purple: '#6D28D9',
+    slate: '#526071',
+    grid: '#eef2f6',
+    axis: '#334155',
+    ink: '#111827'
+  };
+
+  let activeCase = 1;
+  let animTimer = null;
+
+  function stopAnim() {
+    if (animTimer) {
+      clearInterval(animTimer);
+      animTimer = null;
+    }
+    ['c1-play', 'c2-play', 'c3-play', 'c5-play', 'c6-play'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.textContent = '▶ 动态播放';
+    });
+  }
+
+  /* ==================== HiDPI Canvas Setup Helper ==================== */
+  function setupCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (!canvas.dataset.height) {
+      canvas.dataset.height = canvas.getAttribute('height') || '320';
+    }
+    const cssH = Number(canvas.dataset.height) || 320;
+    canvas.style.height = cssH + 'px';
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width) || 600);
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    return { ctx, w: cssW, h: cssH, dpr };
+  }
+
+  /* ==================== Axes & Star Marker Helpers ==================== */
+  function drawAxesFrame(ctx, pad, w, h, xMin, xMax, yMin, yMax, xLabel, yLabel, opts = {}) {
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const xToPx = x => pad.l + ((x - xMin) / (xMax - xMin)) * pw;
+    const yToPx = y => pad.t + ph - ((y - yMin) / (yMax - yMin)) * ph;
+    const pxToX = px => xMin + ((px - pad.l) / pw) * (xMax - xMin);
+    const pxToY = py => yMin + ((pad.t + ph - py) / ph) * (yMax - yMin);
+
+    const nXTicks = opts.nXTicks || 6;
+    const nYTicks = opts.nYTicks || 5;
+
+    ctx.save();
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 1;
+
+    ctx.fillStyle = COLORS.axis;
+    ctx.font = `11.5px ${FONT_MONO}`;
+
+    // X grid & ticks
+    for (let i = 0; i <= nXTicks; i++) {
+      const xv = xMin + (i / nXTicks) * (xMax - xMin);
+      const px = xToPx(xv);
+      ctx.beginPath();
+      ctx.moveTo(px, pad.t);
+      ctx.lineTo(px, pad.t + ph);
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const lbl = opts.xFmt ? opts.xFmt(xv) : (Math.abs(xv) < 1e-9 ? '0' : Number(xv.toFixed(2)).toString());
+      ctx.fillText(lbl, px, pad.t + ph + 6);
+    }
+
+    // Y grid & ticks
+    for (let j = 0; j <= nYTicks; j++) {
+      const yv = yMin + (j / nYTicks) * (yMax - yMin);
+      const py = yToPx(yv);
+      ctx.beginPath();
+      ctx.moveTo(pad.l, py);
+      ctx.lineTo(pad.l + pw, py);
+      ctx.stroke();
+
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      const lbl = opts.yFmt ? opts.yFmt(yv) : (Math.abs(yv) < 1e-9 ? '0' : Number(yv.toFixed(2)).toString());
+      ctx.fillText(lbl, pad.l - 7, py);
+    }
+
+    // Border box
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.25;
+    ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+    // Axis titles (positioned with generous clearance from tick numbers)
+    ctx.fillStyle = COLORS.ink;
+    ctx.font = `italic 12.8px ${FONT_SERIF}`;
+    if (xLabel) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(xLabel, pad.l + pw / 2, h - 2);
+    }
+    if (yLabel) {
+      ctx.save();
+      ctx.translate(4, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(yLabel, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    return { pw, ph, xToPx, yToPx, pxToX, pxToY };
+  }
+
+  function drawStar(ctx, cx, cy, rOuter, color, strokeColor = '#ffffff') {
+    ctx.save();
+    ctx.beginPath();
+    const spikes = 5;
+    const rInner = rOuter * 0.45;
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = (i % 2 === 0) ? rOuter : rInner;
+      const ang = -Math.PI / 2 + (i * Math.PI) / spikes;
+      const x = cx + Math.cos(ang) * r;
+      const y = cy + Math.sin(ang) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = strokeColor;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArrowHead(ctx, x1, y1, x2, y2, color, size = 6.5) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 9) return;
+    const ang = Math.atan2(dy, dx);
+    const mx = x1 + dx * 0.62;
+    const my = y1 + dy * 0.62;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(mx + Math.cos(ang) * size * 0.5, my + Math.sin(ang) * size * 0.5);
+    ctx.lineTo(mx - Math.cos(ang - 0.5) * size, my - Math.sin(ang - 0.5) * size);
+    ctx.lineTo(mx - Math.cos(ang + 0.5) * size, my - Math.sin(ang + 0.5) * size);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* ==================== Marching Squares 2D Contour Renderer ==================== */
+  function drawMarchingContours(ctx, fn, box, proj, levels, nx = 76, ny = 76, styleFn = null) {
+    const { xMin, xMax, yMin, yMax } = box;
+    const dx = (xMax - xMin) / nx;
+    const dy = (yMax - yMin) / ny;
+    const grid = new Float64Array((nx + 1) * (ny + 1));
+    for (let j = 0; j <= ny; j++) {
+      const y = yMin + j * dy;
+      for (let i = 0; i <= nx; i++) {
+        grid[j * (nx + 1) + i] = fn(xMin + i * dx, y);
+      }
+    }
+
+    ctx.save();
+    for (let li = 0; li < levels.length; li++) {
+      const iso = levels[li];
+      if (styleFn) {
+        styleFn(ctx, iso, li);
+      } else {
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.42)';
+        ctx.lineWidth = 1.0;
+        ctx.setLineDash([]);
+      }
+      ctx.beginPath();
+      for (let j = 0; j < ny; j++) {
+        const y0 = yMin + j * dy;
+        const y1 = y0 + dy;
+        for (let i = 0; i < nx; i++) {
+          const x0 = xMin + i * dx;
+          const x1 = x0 + dx;
+          const v00 = grid[j * (nx + 1) + i] - iso;
+          const v10 = grid[j * (nx + 1) + i + 1] - iso;
+          const v11 = grid[(j + 1) * (nx + 1) + i + 1] - iso;
+          const v01 = grid[(j + 1) * (nx + 1) + i] - iso;
+
+          let code = 0;
+          if (v00 >= 0) code |= 1;
+          if (v10 >= 0) code |= 2;
+          if (v11 >= 0) code |= 4;
+          if (v01 >= 0) code |= 8;
+          if (code === 0 || code === 15) continue;
+
+          const interp = (a, b, va, vb) => a + (va / (va - vb + 1e-18)) * (b - a);
+          const pts = [];
+          // bottom (00-10), right (10-11), top (01-11), left (00-01)
+          const eBot   = () => [interp(x0, x1, v00, v10), y0];
+          const eRight = () => [x1, interp(y0, y1, v10, v11)];
+          const eTop   = () => [interp(x0, x1, v01, v11), y1];
+          const eLeft  = () => [x0, interp(y0, y1, v00, v01)];
+
+          switch (code) {
+            case 1: case 14: pts.push(eLeft(), eBot()); break;
+            case 2: case 13: pts.push(eBot(), eRight()); break;
+            case 3: case 12: pts.push(eLeft(), eRight()); break;
+            case 4: case 11: pts.push(eRight(), eTop()); break;
+            case 6: case 9:  pts.push(eBot(), eTop()); break;
+            case 7: case 8:  pts.push(eLeft(), eTop()); break;
+            case 5:
+              pts.push(eLeft(), eTop(), eBot(), eRight());
+              break;
+            case 10:
+              pts.push(eLeft(), eBot(), eTop(), eRight());
+              break;
+          }
+          for (let p = 0; p < pts.length; p += 2) {
+            ctx.moveTo(proj.xToPx(pts[p][0]), proj.yToPx(pts[p][1]));
+            ctx.lineTo(proj.xToPx(pts[p + 1][0]), proj.yToPx(pts[p + 1][1]));
+          }
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ===================================================================== */
+  /* CASE 1 IMPLEMENTATION                                                 */
+  /* ===================================================================== */
+  const c1 = {
+    alpha: 0.25,
+    x0: 0.0,
+    a: 1.0,
+    kmax: 15,
+    stepShown: 15,
+    showTangent: true,
+    showNewton: false
+  };
+
+  function c1Compute() {
+    const f = x => c1.a * (x - 3) * (x - 3) + 2;
+    const df = x => 2 * c1.a * (x - 3);
+    const hist = [];
+    let x = c1.x0;
+    for (let k = 0; k <= c1.kmax; k++) {
+      const g = df(x);
+      const dx = -c1.alpha * g;
+      const fx = f(x);
+      hist.push({ k, x, g, dx, fx, err: Math.abs(x - 3) });
+      x = x + dx;
+      if (Math.abs(x) > 1e6) {
+        hist.push({ k: k + 1, x, g: df(x), dx: -c1.alpha * df(x), fx: f(x), err: Math.abs(x - 3) });
+        break;
+      }
+    }
+    return { f, df, hist };
+  }
+
+  function renderCase1() {
+    const canvas = document.getElementById('c1-canvas');
+    const { ctx, w, h } = setupCanvas(canvas);
+    const { f, df, hist } = c1Compute();
+    const maxIdx = Math.min(c1.stepShown, hist.length - 1);
+
+    const xMin = -2.0, xMax = 8.0;
+    const yMin = 0.0, yMax = 24.0;
+    const pad = { l: 60, r: 22, t: 18, b: 42 };
+    const proj = drawAxesFrame(ctx, pad, w, h, xMin, xMax, yMin, yMax, '设计变量 x', '目标函数 f(x)', { nXTicks: 5, nYTicks: 6 });
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad.l, pad.t, proj.pw, proj.ph);
+    ctx.clip();
+
+    // Draw parabola f(x)
+    ctx.beginPath();
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 2.4;
+    for (let i = 0; i <= 240; i++) {
+      const xv = xMin + (i / 240) * (xMax - xMin);
+      const px = proj.xToPx(xv);
+      const py = proj.yToPx(f(xv));
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Optional Newton quadratic model (for parabola it coincides with f(x), show tangent + vertex jump)
+    const cur = hist[Math.max(0, Math.min(maxIdx, hist.length - 1))];
+    const prev = maxIdx > 0 ? hist[maxIdx - 1] : hist[0];
+
+    if (c1.showTangent && prev && Math.abs(prev.x) < 30) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(27, 73, 101, 0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      const tx1 = prev.x - 1.6, tx2 = prev.x + 1.6;
+      ctx.moveTo(proj.xToPx(tx1), proj.yToPx(prev.fx + prev.g * (tx1 - prev.x)));
+      ctx.lineTo(proj.xToPx(tx2), proj.yToPx(prev.fx + prev.g * (tx2 - prev.x)));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (c1.showNewton && prev && Math.abs(prev.x) < 30) {
+      const xn = prev.x - prev.g / (2 * c1.a); // exact 3.0
+      ctx.save();
+      ctx.strokeStyle = COLORS.green;
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(proj.xToPx(prev.x), proj.yToPx(prev.fx));
+      ctx.lineTo(proj.xToPx(xn), proj.yToPx(f(xn)));
+      ctx.stroke();
+      ctx.fillStyle = COLORS.green;
+      ctx.font = `bold 12px ${FONT_SERIF}`;
+      ctx.fillText('牛顿步: 直接跳至二次极小点 x=3', proj.xToPx(xn) + 10, proj.yToPx(f(xn)) - 14);
+      ctx.restore();
+    }
+
+    // Trajectory segments
+    const factor = 1 - 2 * c1.a * c1.alpha;
+    const trajColor = Math.abs(factor) >= 1.0 ? COLORS.red : (factor < 0 ? COLORS.ochre : COLORS.red);
+
+    ctx.strokeStyle = trajColor;
+    ctx.lineWidth = 2.0;
+    for (let k = 0; k < maxIdx; k++) {
+      const p0 = hist[k], p1 = hist[k + 1];
+      if (p0.fx > 300 && p1.fx > 300) break;
+      const x1p = proj.xToPx(Math.max(-100, Math.min(100, p0.x)));
+      const y1p = proj.yToPx(Math.min(500, p0.fx));
+      const x2p = proj.xToPx(Math.max(-100, Math.min(100, p1.x)));
+      const y2p = proj.yToPx(Math.min(500, p1.fx));
+      ctx.beginPath();
+      ctx.moveTo(x1p, y1p);
+      ctx.lineTo(x2p, y2p);
+      ctx.stroke();
+      drawArrowHead(ctx, x1p, y1p, x2p, y2p, trajColor, 6);
+    }
+
+    // Global optimum star
+    drawStar(ctx, proj.xToPx(3), proj.yToPx(2), 8.5, COLORS.blue);
+
+    // Points
+    for (let k = 0; k <= maxIdx; k++) {
+      const pt = hist[k];
+      if (Math.abs(pt.x) > 50) continue;
+      const px = proj.xToPx(pt.x);
+      const py = proj.yToPx(pt.fx);
+      ctx.beginPath();
+      ctx.arc(px, py, k === 0 ? 6 : (k === maxIdx ? 5.5 : 4.2), 0, Math.PI * 2);
+      ctx.fillStyle = k === 0 ? COLORS.red : trajColor;
+      ctx.fill();
+      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      if (k <= 2 || (k === maxIdx && k > 2 && Math.abs(pt.x - 3) > 0.25)) {
+        ctx.fillStyle = k === 0 ? COLORS.red : COLORS.ink;
+        ctx.font = `11.6px ${FONT_MONO}`;
+        const onLeft = pt.x <= 3.0;
+        ctx.textAlign = onLeft ? 'left' : 'right';
+        ctx.fillText(`x${k}=${pt.x.toFixed(2)}`, px + (onLeft ? 9 : -9), py - 8);
+      }
+    }
+
+    // Label global optimum
+    ctx.fillStyle = COLORS.blue;
+    ctx.font = `bold 12.5px ${FONT_SERIF}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('全局最优 x* = 3, f* = 2', proj.xToPx(3), proj.yToPx(2) + 21);
+
+    ctx.restore();
+
+    // Update badge & KPIs
+    const badge = document.getElementById('c1-badge');
+    if (Math.abs(factor) < 1e-6) {
+      badge.className = 'badge good';
+      badge.textContent = '一步精确直达谷底 (α = 1/2a)';
+    } else if (factor > 0 && factor < 1) {
+      badge.className = c1.alpha <= 0.08 / c1.a ? 'badge info' : 'badge good';
+      badge.textContent = c1.alpha <= 0.08 / c1.a ? '步长过小：单调蜗牛爬行' : '单调平稳收敛 (0 < α < 1/2a)';
+    } else if (factor > -1 && factor < 0) {
+      badge.className = 'badge warn';
+      badge.textContent = '跨谷交错振荡收敛 (1/2a < α < 1/a)';
+    } else if (Math.abs(Math.abs(factor) - 1) < 1e-5) {
+      badge.className = 'badge warn';
+      badge.textContent = '临界稳定界：等幅永续跳动 (α = 1/a)';
+    } else {
+      badge.className = 'badge bad';
+      badge.textContent = '超越稳定上限：发散爆炸！(α > 1/a)';
+    }
+
+    document.getElementById('c1-alpha-hint').textContent =
+      `最优一步步长 1/(2a) = ${(0.5 / c1.a).toFixed(2)} · 发散临界界 1/a = ${(1.0 / c1.a).toFixed(2)}`;
+    document.getElementById('c1-kpi-factor').textContent = (factor >= 0 ? '+' : '') + factor.toFixed(3);
+    document.getElementById('c1-kpi-xk').textContent = Math.abs(cur.x) > 9999 ? cur.x.toExponential(2) : cur.x.toFixed(3);
+    document.getElementById('c1-kpi-fk').textContent = cur.fx > 9999 ? cur.fx.toExponential(2) : cur.fx.toFixed(3);
+
+    let convStep = '未收敛';
+    if (Math.abs(c1.x0 - 3) < 0.01) convStep = '0 步';
+    else if (Math.abs(factor) < 1) {
+      const nNeed = Math.ceil(Math.log(0.01 / Math.abs(c1.x0 - 3)) / Math.log(Math.max(1e-12, Math.abs(factor))));
+      convStep = `${Math.max(1, nNeed)} 步`;
+    } else {
+      convStep = '发散 / 死循环';
+    }
+    document.getElementById('c1-kpi-steps').textContent = convStep;
+    document.getElementById('c1-step-indicator').textContent = `当前展示：第 0 → ${maxIdx} 步`;
+
+    // Populate Three-line Table (show up to 8 key steps cleanly)
+    const tbody = document.getElementById('c1-tbody');
+    const indices = [];
+    for (let k = 0; k <= maxIdx; k++) {
+      if (maxIdx <= 8 || k <= 4 || k === maxIdx - 1 || k === maxIdx) indices.push(k);
+    }
+    tbody.innerHTML = indices.map((k, idx) => {
+      const r = hist[k];
+      const fmt = v => Math.abs(v) > 9999 ? v.toExponential(2) : v.toFixed(3);
+      const cls = k === maxIdx ? ' class="cur-step"' : '';
+      const dots = (idx > 0 && k - indices[idx - 1] > 1)
+        ? `<tr><td>⋯</td><td>⋯</td><td>⋯</td><td>⋯</td><td>⋯</td><td>⋯</td></tr>` : '';
+      return dots + `<tr${cls}>
+        <td>${r.k}</td>
+        <td>${fmt(r.x)}</td>
+        <td>${(r.g >= 0 ? '+' : '') + fmt(r.g)}</td>
+        <td>${(r.dx >= 0 ? '+' : '') + fmt(r.dx)}</td>
+        <td>${fmt(r.fx)}</td>
+        <td>${fmt(r.err)}</td>
+      </tr>`;
+    }).join('');
+
+    canvas._proj = proj;
+  }
+
+  /* ===================================================================== */
+  /* CASE 2 IMPLEMENTATION                                                 */
+  /* ===================================================================== */
+  const c2 = {
+    x0: 4.20,
+    y0: 1.10,
+    kappa: 15.0,
+    alpha: 0.11,
+    beta: 0.72,
+    thetaDeg: 0,
+    kmax: 30,
+    stepShown: 30,
+    useKKT: false,
+    algs: { gd: true, exact: false, mom: true, adam: false, bfgs: false, newton: false }
+  };
+
+  function c2EvalModel() {
+    const th = (c2.thetaDeg * Math.PI) / 180;
+    const ct = Math.cos(th), st = Math.sin(th);
+    const kap = c2.kappa;
+
+    // Rotated quadratic f(x, y) = 0.5 * (u1^2 + kap * u2^2)
+    function f(x, y) {
+      const u1 = ct * x + st * y;
+      const u2 = -st * x + ct * y;
+      return 0.5 * (u1 * u1 + kap * u2 * u2);
+    }
+    function grad(x, y) {
+      const u1 = ct * x + st * y;
+      const u2 = -st * x + ct * y;
+      const gu1 = u1, gu2 = kap * u2;
+      return [ct * gu1 - st * gu2, st * gu1 + ct * gu2];
+    }
+    // Hessian H = R^T diag(1, kap) R
+    const H11 = ct * ct + kap * st * st;
+    const H12 = (1 - kap) * ct * st;
+    const H22 = st * st + kap * ct * ct;
+
+    // Linear inequality constraint g(x, y) = 1.65 - x - 1.35 y <= 0 (blocks origin (0,0)!)
+    const n1 = -1.0, n2 = -1.35, cBias = 1.65;
+    const nSq = n1 * n1 + n2 * n2;
+    function projectFeasible(x, y) {
+      if (!c2.useKKT) return [x, y];
+      const gv = cBias + n1 * x + n2 * y;
+      if (gv <= 0) return [x, y];
+      return [x - (gv / nSq) * n1, y - (gv / nSq) * n2];
+    }
+
+    // Exact constrained optimum when KKT is active: min 0.5 x^T H x s.t. n^T x + cBias <= 0
+    let xStar = [0, 0], fStar = 0;
+    if (c2.useKKT) {
+      const det = H11 * H22 - H12 * H12;
+      const Hi11 = H22 / det, Hi12 = -H12 / det, Hi22 = H11 / det;
+      const Hin1 = Hi11 * n1 + Hi12 * n2;
+      const Hin2 = Hi12 * n1 + Hi22 * n2;
+      const denom = n1 * Hin1 + n2 * Hin2;
+      const lam = cBias / denom;
+      xStar = [-lam * Hin1, -lam * Hin2];
+      fStar = f(xStar[0], xStar[1]);
+    }
+
+    const start = projectFeasible(c2.x0, c2.y0);
+    const K = c2.kmax;
+    const clampPt = (x, y) => [Math.max(-50, Math.min(50, x)), Math.max(-50, Math.min(50, y))];
+
+    // 1. Standard GD
+    const trGD = [start];
+    {
+      let [x, y] = start;
+      for (let k = 0; k < K; k++) {
+        const [gx, gy] = grad(x, y);
+        [x, y] = projectFeasible(x - c2.alpha * gx, y - c2.alpha * gy);
+        [x, y] = clampPt(x, y);
+        trGD.push([x, y]);
+      }
+    }
+
+    // 2. Exact Line Search Steepest Descent
+    const trExact = [start];
+    {
+      let [x, y] = start;
+      for (let k = 0; k < K; k++) {
+        const [gx, gy] = grad(x, y);
+        const gNorm2 = gx * gx + gy * gy;
+        const gHg = gx * (H11 * gx + H12 * gy) + gy * (H12 * gx + H22 * gy);
+        const step = gHg > 1e-16 ? gNorm2 / gHg : c2.alpha;
+        [x, y] = projectFeasible(x - step * gx, y - step * gy);
+        trExact.push([x, y]);
+      }
+    }
+
+    // 3. Heavy-ball Momentum
+    const trMom = [start];
+    {
+      let [x, y] = start;
+      let vx = 0, vy = 0;
+      for (let k = 0; k < K; k++) {
+        const [gx, gy] = grad(x, y);
+        vx = c2.beta * vx - c2.alpha * gx;
+        vy = c2.beta * vy - c2.alpha * gy;
+        const [nx, ny] = projectFeasible(x + vx, y + vy);
+        if (c2.useKKT) { vx = nx - x; vy = ny - y; }
+        [x, y] = clampPt(nx, ny);
+        trMom.push([x, y]);
+      }
+    }
+
+    // 4. Adam
+    const trAdam = [start];
+    {
+      let [x, y] = start;
+      let m1 = 0, m2 = 0, v1 = 0, v2 = 0;
+      const lrA = Math.max(0.18, c2.alpha * 2.2);
+      for (let k = 1; k <= K; k++) {
+        const [gx, gy] = grad(x, y);
+        m1 = 0.85 * m1 + 0.15 * gx; m2 = 0.85 * m2 + 0.15 * gy;
+        v1 = 0.99 * v1 + 0.01 * gx * gx; v2 = 0.99 * v2 + 0.01 * gy * gy;
+        const mh1 = m1 / (1 - Math.pow(0.85, k)), mh2 = m2 / (1 - Math.pow(0.85, k));
+        const vh1 = v1 / (1 - Math.pow(0.99, k)), vh2 = v2 / (1 - Math.pow(0.99, k));
+        [x, y] = projectFeasible(x - lrA * mh1 / (Math.sqrt(vh1) + 1e-8), y - lrA * mh2 / (Math.sqrt(vh2) + 1e-8));
+        trAdam.push([x, y]);
+      }
+    }
+
+    // 5. BFGS (starts from B0 = I, builds inverse Hessian via gradient differences)
+    const trBFGS = [start];
+    {
+      let [x, y] = start;
+      let B11 = 1, B12 = 0, B22 = 1;
+      for (let k = 0; k < K; k++) {
+        const [gx, gy] = grad(x, y);
+        if (Math.hypot(gx, gy) < 1e-13 && !c2.useKKT) { trBFGS.push([x, y]); continue; }
+        let dx = -(B11 * gx + B12 * gy);
+        let dy = -(B12 * gx + B22 * gy);
+        if (gx * dx + gy * dy >= 0) { dx = -gx; dy = -gy; }
+        // Backtracking Armijo line search
+        let t = 1.0;
+        const f0 = f(x, y);
+        for (let ls = 0; ls < 18; ls++) {
+          const [tx, ty] = projectFeasible(x + t * dx, y + t * dy);
+          if (f(tx, ty) <= f0 + 1e-4 * (gx * (tx - x) + gy * (ty - y)) + 1e-14) break;
+          t *= 0.5;
+        }
+        const [nx, ny] = projectFeasible(x + t * dx, y + t * dy);
+        const sx = nx - x, sy = ny - y;
+        const [gnx, gny] = grad(nx, ny);
+        const yx = gnx - gx, yy = gny - gy;
+        const syDot = sx * yx + sy * yy;
+        if (syDot > 1e-14) {
+          const rho = 1.0 / syDot;
+          // B_new = (I - rho s y^T) B (I - rho y s^T) + rho s s^T
+          const By1 = B11 * yx + B12 * yy;
+          const By2 = B12 * yx + B22 * yy;
+          const yBy = yx * By1 + yy * By2;
+          const c = rho * (1 + rho * yBy);
+          B11 = B11 - rho * (sx * By1 + By1 * sx) + c * sx * sx;
+          B12 = B12 - rho * (sx * By2 + By1 * sy) + c * sx * sy;
+          B22 = B22 - rho * (sy * By2 + By2 * sy) + c * sy * sy;
+        }
+        x = nx; y = ny;
+        trBFGS.push([x, y]);
+      }
+    }
+
+    // 6. Pure Newton (or SQP step when constrained)
+    const trNewton = [start];
+    {
+      let [x, y] = start;
+      const det = H11 * H22 - H12 * H12;
+      for (let k = 0; k < K; k++) {
+        if (c2.useKKT) {
+          x = xStar[0]; y = xStar[1];
+        } else {
+          const [gx, gy] = grad(x, y);
+          const dx = -(H22 * gx - H12 * gy) / det;
+          const dy = -(-H12 * gx + H11 * gy) / det;
+          x += dx; y += dy;
+        }
+        trNewton.push([x, y]);
+      }
+    }
+
+    return { f, grad, xStar, fStar, n1, n2, cBias, trGD, trExact, trMom, trAdam, trBFGS, trNewton };
+  }
+
+  function renderCase2() {
+    const cContour = document.getElementById('c2-contour');
+    const cConv = document.getElementById('c2-conv');
+    const s1 = setupCanvas(cContour);
+    const s2 = setupCanvas(cConv);
+    const model = c2EvalModel();
+    const maxStep = Math.min(c2.stepShown, c2.kmax);
+
+    const box = { xMin: -1.0, xMax: 5.0, yMin: -1.5, yMax: 1.5 };
+    const pad = { l: 62, r: 18, t: 16, b: 42 };
+    const proj = drawAxesFrame(s1.ctx, pad, s1.w, s1.h, box.xMin, box.xMax, box.yMin, box.yMax, 'x₁', 'x₂', { nXTicks: 6, nYTicks: 6 });
+
+    const ctx = s1.ctx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad.l, pad.t, proj.pw, proj.ph);
+    ctx.clip();
+
+    // Contours
+    const levels = [0.15, 0.45, 1.0, 2.0, 3.6, 6.0, 9.5, 14.5, 21.0, 30.0];
+    drawMarchingContours(ctx, model.f, box, proj, levels, 78, 56);
+
+    // KKT Linear Constraint Shading & Vectors
+    if (c2.useKKT) {
+      // Forbidden half-plane: 1.65 - x - 1.35 y > 0  => y < (1.65 - x)/1.35
+      ctx.save();
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.beginPath();
+      const xL = box.xMin, xR = box.xMax;
+      const yL = (model.cBias - xL) / 1.35;
+      const yR = (model.cBias - xR) / 1.35;
+      ctx.moveTo(proj.xToPx(xL), proj.yToPx(yL));
+      ctx.lineTo(proj.xToPx(xR), proj.yToPx(yR));
+      ctx.lineTo(proj.xToPx(xR), proj.yToPx(box.yMin - 2));
+      ctx.lineTo(proj.xToPx(xL), proj.yToPx(box.yMin - 2));
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = COLORS.blue;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(proj.xToPx(xL), proj.yToPx(yL));
+      ctx.lineTo(proj.xToPx(xR), proj.yToPx(yR));
+      ctx.stroke();
+
+      // KKT Force Balance Arrows at xStar
+      const sx = proj.xToPx(model.xStar[0]);
+      const sy = proj.yToPx(model.xStar[1]);
+      const [gx, gy] = model.grad(model.xStar[0], model.xStar[1]);
+      const gLen = Math.hypot(gx, gy) || 1;
+      const vScale = 44;
+      // -grad f (points toward forbidden origin, red)
+      const rx = sx + (-gx / gLen) * vScale;
+      const ry = sy - (-gy / gLen) * vScale;
+      ctx.strokeStyle = COLORS.red;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(rx, ry); ctx.stroke();
+      drawArrowHead(ctx, sx, sy, rx, ry, COLORS.red, 7);
+      // -lambda grad g (reaction normal, blue)
+      const bx = sx - (-gx / gLen) * vScale;
+      const by = sy + (-gy / gLen) * vScale;
+      ctx.strokeStyle = COLORS.blue;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(bx, by); ctx.stroke();
+      drawArrowHead(ctx, sx, sy, bx, by, COLORS.blue, 7);
+
+      ctx.fillStyle = COLORS.blue;
+      ctx.font = `bold 11.8px ${FONT_SERIF}`;
+      ctx.fillText('可行域 g(x) ≤ 0', pad.l + proj.pw - 115, pad.t + 22);
+      ctx.fillStyle = COLORS.red;
+      ctx.fillText('KKT 平衡: −∇f(x*) = λ∇g(x*)', sx + 12, sy - 12);
+      ctx.restore();
+    }
+
+    const series = [
+      { on: c2.algs.gd,     pts: model.trGD,     color: COLORS.slate,  name: '标准梯度下降', lw: 1.9 },
+      { on: c2.algs.exact,  pts: model.trExact,  color: COLORS.ochre,  name: '最速下降(精确线搜索)', lw: 2.0 },
+      { on: c2.algs.adam,   pts: model.trAdam,   color: COLORS.purple, name: 'Adam', lw: 2.0 },
+      { on: c2.algs.mom,    pts: model.trMom,    color: COLORS.red,    name: '重球动量法', lw: 2.3 },
+      { on: c2.algs.bfgs,   pts: model.trBFGS,   color: COLORS.blue,   name: '拟牛顿 BFGS', lw: 2.2 },
+      { on: c2.algs.newton, pts: model.trNewton, color: COLORS.green,  name: '二阶牛顿法', lw: 2.1 }
+    ];
+
+    series.forEach(s => {
+      if (!s.on) return;
+      const lim = Math.min(maxStep, s.pts.length - 1);
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.lw;
+      ctx.beginPath();
+      for (let k = 0; k <= lim; k++) {
+        const px = proj.xToPx(s.pts[k][0]);
+        const py = proj.yToPx(s.pts[k][1]);
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      for (let k = 0; k <= lim; k++) {
+        const px = proj.xToPx(s.pts[k][0]);
+        const py = proj.yToPx(s.pts[k][1]);
+        ctx.beginPath();
+        ctx.arc(px, py, k === 0 ? 5.2 : 3.3, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+      }
+    });
+
+    // Optimum star
+    drawStar(ctx, proj.xToPx(model.xStar[0]), proj.yToPx(model.xStar[1]), 8.5, COLORS.blue);
+    ctx.restore();
+
+    // Convergence Plot (log10(f - f*))
+    const pad2 = { l: 72, r: 18, t: 14, b: 40 };
+    const proj2 = drawAxesFrame(s2.ctx, pad2, s2.w, s2.h, 0, c2.kmax, -12, 2, '迭代步数 k', '误差 f(xₖ) − f*', {
+      nXTicks: 6, nYTicks: 4,
+      xFmt: v => Math.round(v).toString(),
+      yFmt: v => `10^${Math.round(v)}`
+    });
+
+    const ctx2 = s2.ctx;
+    ctx2.save();
+    ctx2.beginPath();
+    ctx2.rect(pad2.l, pad2.t, proj2.pw, proj2.ph);
+    ctx2.clip();
+
+    const activeSeries = series.filter(s => s.on);
+    ctx2.font = `11.5px ${FONT_SERIF}`;
+    const totalLegW = activeSeries.reduce((acc, s) => acc + ctx2.measureText(s.name).width + 32, 0);
+    let legX = Math.max(pad2.l + 12, pad2.l + proj2.pw - totalLegW - 6);
+    activeSeries.forEach(s => {
+      const lim = Math.min(maxStep, s.pts.length - 1);
+      ctx2.strokeStyle = s.color;
+      ctx2.lineWidth = 2.0;
+      ctx2.beginPath();
+      for (let k = 0; k <= lim; k++) {
+        const err = Math.max(1e-13, model.f(s.pts[k][0], s.pts[k][1]) - model.fStar);
+        const lv = Math.max(-12, Math.min(2.2, Math.log10(err)));
+        const px = proj2.xToPx(k);
+        const py = proj2.yToPx(lv);
+        if (k === 0) ctx2.moveTo(px, py);
+        else ctx2.lineTo(px, py);
+      }
+      ctx2.stroke();
+
+      // Legend inline
+      ctx2.fillStyle = s.color;
+      ctx2.fillRect(legX, pad2.t + 8, 13, 3);
+      ctx2.fillStyle = COLORS.ink;
+      ctx2.font = `11.5px ${FONT_SERIF}`;
+      ctx2.fillText(s.name, legX + 17, pad2.t + 13);
+      legX += ctx2.measureText(s.name).width + 32;
+    });
+    ctx2.restore();
+
+    // Update KPIs
+    const limMax = 2.0 / c2.kappa;
+    document.getElementById('c2-lr-limit').textContent = `固定步长稳定上限 2/κ = ${limMax.toFixed(3)}`;
+    const badge = document.getElementById('c2-badge');
+    if (c2.alpha > limMax && c2.algs.gd) {
+      badge.className = 'badge bad';
+      badge.textContent = `步长 α > 2/κ (${limMax.toFixed(3)})：短轴方向振荡发散！`;
+    } else if (c2.useKKT) {
+      badge.className = 'badge info';
+      badge.textContent = `约束激活：沿边界滑行至 KKT 驻点 (${model.xStar[0].toFixed(2)}, ${model.xStar[1].toFixed(2)})`;
+    } else {
+      badge.className = 'badge info';
+      badge.textContent = `条件数 κ = ${c2.kappa.toFixed(1)} · 步数 ${maxStep}/${c2.kmax}`;
+    }
+
+    const fmtE = pts => {
+      const p = pts[Math.min(maxStep, pts.length - 1)];
+      const e = Math.max(0, model.f(p[0], p[1]) - model.fStar);
+      return e < 1e-12 ? '< 1e-12' : e.toExponential(1);
+    };
+    document.getElementById('c2-kpi-x0').textContent = `(${c2.x0.toFixed(2)}, ${c2.y0.toFixed(2)})`;
+    document.getElementById('c2-kpi-gd').textContent = fmtE(model.trGD);
+    document.getElementById('c2-kpi-mom').textContent = fmtE(model.trMom);
+    document.getElementById('c2-kpi-sec').textContent = fmtE(c2.algs.newton ? model.trNewton : model.trBFGS);
+
+    cContour._proj = proj;
+  }
+
+  /* ===================================================================== */
+  /* CASE 3 IMPLEMENTATION                                                 */
+  /* ===================================================================== */
+  const c3 = {
+    triMode: true,
+    alg: 'gd',
+    x0: 3.80,
+    alpha: 0.08,
+    beta: 0.88,
+    amp: 1.00,
+    tilt: 0.16,
+    kmax: 55,
+    stepShown: 55
+  };
+
+  function c3Model() {
+    const f = x => 0.1 * x * x - c3.amp * Math.cos(2.1 * x) + c3.tilt * x + 1.5;
+    const df = x => 0.2 * x + 2.1 * c3.amp * Math.sin(2.1 * x) + c3.tilt;
+    const d2f = x => 0.2 + 4.41 * c3.amp * Math.cos(2.1 * x);
+
+    function runFrom(xStart) {
+      const pts = [xStart];
+      let x = xStart, v = 0;
+      for (let k = 0; k < c3.kmax; k++) {
+        const g = df(x);
+        if (c3.alg === 'gd') {
+          x = x - c3.alpha * g;
+        } else if (c3.alg === 'mom') {
+          v = c3.beta * v - c3.alpha * g;
+          x = x + v;
+        } else {
+          const h2 = d2f(x);
+          const step = Math.abs(h2) < 0.05 ? -Math.sign(g) * 0.35 : -g / h2;
+          x = x + Math.max(-1.6, Math.min(1.6, step));
+        }
+        x = Math.max(-4.45, Math.min(4.45, x));
+        pts.push(x);
+      }
+      return pts;
+    }
+
+    // Find true global minimum on [-4.4, 4.4]
+    let xStar = 0, fStar = Infinity;
+    for (let i = 0; i <= 900; i++) {
+      const xv = -4.4 + (i / 900) * 8.8;
+      const fv = f(xv);
+      if (fv < fStar) { fStar = fv; xStar = xv; }
+    }
+    // Refine with 10 damped steps
+    for (let k = 0; k < 15; k++) xStar -= 0.05 * df(xStar);
+    fStar = f(xStar);
+
+    return { f, df, d2f, runFrom, xStar, fStar };
+  }
+
+  function renderCase3() {
+    const canvas = document.getElementById('c3-canvas');
+    const { ctx, w, h } = setupCanvas(canvas);
+    const m = c3Model();
+    const xMin = -4.5, xMax = 4.5, yMin = -0.5, yMax = 4.5;
+    const pad = { l: 60, r: 22, t: 18, b: 42 };
+    const proj = drawAxesFrame(ctx, pad, w, h, xMin, xMax, yMin, yMax, '设计变量 x', '目标函数 f(x)', { nXTicks: 6, nYTicks: 5 });
+    const maxIdx = Math.min(c3.stepShown, c3.kmax);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad.l, pad.t, proj.pw, proj.ph);
+    ctx.clip();
+
+    // Compute 1D attraction basin strip along bottom of plot!
+    const nStrip = 180;
+    let globalHits = 0;
+    const stripY = proj.yToPx(-0.18);
+    for (let i = 0; i < nStrip; i++) {
+      const xs0 = xMin + ((i + 0.5) / nStrip) * (xMax - xMin);
+      let x = xs0;
+      for (let k = 0; k < 65; k++) x -= 0.07 * m.df(x);
+      const isGlobal = Math.abs(x - m.xStar) < 0.45;
+      if (isGlobal) globalHits++;
+      const col = isGlobal ? 'rgba(30, 107, 82, 0.25)' : (x < m.xStar ? 'rgba(27, 73, 101, 0.22)' : 'rgba(180, 83, 9, 0.22)');
+      const pxL = proj.xToPx(xMin + (i / nStrip) * (xMax - xMin));
+      const pxR = proj.xToPx(xMin + ((i + 1) / nStrip) * (xMax - xMin));
+      ctx.fillStyle = col;
+      ctx.fillRect(pxL, stripY - 6, pxR - pxL + 0.6, 12);
+    }
+    ctx.fillStyle = '#475569';
+    ctx.font = `11px ${FONT_SERIF}`;
+    ctx.fillText('底部色带：纯梯度下降吸引盆地划分（绿色 = 全局最优盆地）', pad.l + 10, stripY - 11);
+
+    // Draw function curve
+    ctx.beginPath();
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i <= 360; i++) {
+      const xv = xMin + (i / 360) * (xMax - xMin);
+      const px = proj.xToPx(xv);
+      const py = proj.yToPx(m.f(xv));
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Global optimum star
+    drawStar(ctx, proj.xToPx(m.xStar), proj.yToPx(m.fStar), 9, COLORS.green);
+    ctx.fillStyle = COLORS.green;
+    ctx.font = `bold 12.2px ${FONT_SERIF}`;
+    ctx.fillText(`全局最优 x*=${m.xStar.toFixed(2)}, f*=${m.fStar.toFixed(2)}`, proj.xToPx(m.xStar) + 12, proj.yToPx(m.fStar) + 16);
+
+    // Trajectories
+    const trajs = c3.triMode
+      ? [
+          { pts: m.runFrom(-3.60), color: COLORS.blue,  label: '初值 A (-3.6)' },
+          { pts: m.runFrom(3.80),  color: COLORS.ochre, label: '初值 B (+3.8)' },
+          { pts: m.runFrom(1.20),  color: COLORS.green, label: '初值 C (+1.2)' }
+        ]
+      : [
+          { pts: m.runFrom(c3.x0), color: COLORS.red,   label: `初值 x₀=${c3.x0.toFixed(2)}` }
+        ];
+
+    trajs.forEach(tr => {
+      const lim = Math.min(maxIdx, tr.pts.length - 1);
+      ctx.strokeStyle = tr.color;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let k = 0; k <= lim; k++) {
+        const px = proj.xToPx(tr.pts[k]);
+        const py = proj.yToPx(m.f(tr.pts[k]));
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Start circle & Current square
+      const p0x = proj.xToPx(tr.pts[0]), p0y = proj.yToPx(m.f(tr.pts[0]));
+      ctx.beginPath();
+      ctx.arc(p0x, p0y, 5.8, 0, Math.PI * 2);
+      ctx.fillStyle = tr.color;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      const pEx = proj.xToPx(tr.pts[lim]), pEy = proj.yToPx(m.f(tr.pts[lim]));
+      ctx.fillStyle = tr.color;
+      ctx.fillRect(pEx - 6, pEy - 6, 12, 12);
+      ctx.strokeRect(pEx - 6, pEy - 6, 12, 12);
+
+      ctx.font = `bold 12px ${FONT_SERIF}`;
+      ctx.fillText(tr.label, p0x + (tr.pts[0] > 0 ? -78 : 10), p0y - 10);
+    });
+
+    ctx.restore();
+
+    // Update KPIs & Badge
+    const singlePts = m.runFrom(c3.x0);
+    const xf = singlePts[Math.min(maxIdx, singlePts.length - 1)];
+    const ff = m.f(xf);
+    const share = ((globalHits / nStrip) * 100).toFixed(1) + '%';
+
+    document.getElementById('c3-kpi-xf').textContent = xf.toFixed(3);
+    document.getElementById('c3-kpi-ff').textContent = ff.toFixed(3);
+    document.getElementById('c3-kpi-fstar').textContent = m.fStar.toFixed(3);
+    document.getElementById('c3-kpi-share').textContent = share;
+
+    const badge = document.getElementById('c3-badge');
+    if (c3.alg === 'newton' && m.d2f(xf) < 0) {
+      badge.className = 'badge bad';
+      badge.textContent = '牛顿法翻车：山脊负曲率 f\'\'<0 将迭代点吸上山峰顶！';
+    } else if (c3.triMode) {
+      badge.className = 'badge warn';
+      badge.textContent = '课件 A/B/C 三初值同台：A、B 死锁局部浅坑，仅 C 命中全局最优';
+    } else if (Math.abs(xf - m.xStar) < 0.35) {
+      badge.className = 'badge good';
+      badge.textContent = `成功抵达全局最优谷底 (f = ${ff.toFixed(2)})`;
+    } else {
+      badge.className = 'badge bad';
+      badge.textContent = `被山脊势垒阻挡：陷入局部次优陷阱 (f = ${ff.toFixed(2)})`;
+    }
+
+    canvas._proj = proj;
+  }
+
+  /* ===================================================================== */
+  /* CASE 4 IMPLEMENTATION                                                 */
+  /* ===================================================================== */
+  const c4 = {
+    cx: 0.0,
+    cy: 0.0,
+    delta: 0.55,
+    c1: 3.20,
+    c2: -2.00,
+    showMap: true,
+    quadMode: true,
+    scatterPts: null,
+    nRest: 100,
+    aRast: 10.0,
+    rastRates: [11.0, 1.0, 0.0, 0.0, 0.0]
+  };
+
+  function c4Model() {
+    const f = (x, y) => {
+      const a = x * x + y - 11;
+      const b = x + y * y - 7;
+      return a * a + b * b + c4.c1 * x + c4.c2 * y;
+    };
+    const grad = (x, y) => {
+      const a = x * x + y - 11;
+      const b = x + y * y - 7;
+      return [
+        4 * x * a + 2 * b + c4.c1,
+        2 * a + 4 * y * b + c4.c2
+      ];
+    };
+
+    function descend(x0, y0, steps = 95) {
+      let x = x0, y = y0;
+      const tr = [[x, y]];
+      for (let k = 0; k < steps; k++) {
+        const [gx, gy] = grad(x, y);
+        const gn = Math.hypot(gx, gy);
+        if (gn < 1e-4) break;
+        const step = Math.min(0.022, 0.22 / (gn + 1e-8));
+        x = Math.max(-5, Math.min(5, x - step * gx));
+        y = Math.max(-5, Math.min(5, y - step * gy));
+        tr.push([x, y]);
+      }
+      return tr;
+    }
+
+    // Refine 4 canonical Himmelblau local minima under current tilt (c1, c2)
+    const seeds = [[-2.81, 3.13], [-3.78, -3.28], [3.00, 2.00], [3.58, -1.85]];
+    const minima = seeds.map(s => {
+      const tr = descend(s[0], s[1], 140);
+      const end = tr[tr.length - 1];
+      return { x: end[0], y: end[1], f: f(end[0], end[1]) };
+    });
+    minima.sort((a, b) => a.f - b.f);
+
+    return { f, grad, descend, minima };
+  }
+
+  function runRastriginExperiment() {
+    const dims = [1, 2, 3, 5, 10];
+    const N = c4.nRest;
+    const A = c4.aRast;
+    const twoPi = 2 * Math.PI;
+
+    c4.rastRates = dims.map(d => {
+      let hits = 0;
+      for (let r = 0; r < N; r++) {
+        const x = new Float64Array(d);
+        for (let i = 0; i < d; i++) x[i] = -4.5 + Math.random() * 9.0;
+        // Gradient descent with adaptive backtracking on Rastrigin
+        for (let it = 0; it < 60; it++) {
+          let gNorm = 0;
+          for (let i = 0; i < d; i++) {
+            const gi = 2 * x[i] + twoPi * A * Math.sin(twoPi * x[i]);
+            gNorm += gi * gi;
+            x[i] -= 0.0042 * gi;
+          }
+          if (gNorm < 1e-6) break;
+        }
+        let maxAbs = 0;
+        for (let i = 0; i < d; i++) maxAbs = Math.max(maxAbs, Math.abs(x[i]));
+        if (maxAbs < 0.25) hits++;
+      }
+      return (hits / N) * 100;
+    });
+  }
+
+  function renderCase4() {
+    const cBasin = document.getElementById('c4-basin');
+    const cBars  = document.getElementById('c4-bars');
+    const cRast  = document.getElementById('c4-rastrigin');
+    const s1 = setupCanvas(cBasin);
+    const s2 = setupCanvas(cBars);
+    const s3 = setupCanvas(cRast);
+
+    const m = c4Model();
+    const box = { xMin: -5, xMax: 5, yMin: -5, yMax: 5 };
+    const pad1 = { l: 54, r: 16, t: 16, b: 42 };
+    const proj1 = drawAxesFrame(s1.ctx, pad1, s1.w, s1.h, -5, 5, -5, 5, 'x₁', 'x₂', { nXTicks: 5, nYTicks: 5 });
+
+    const basinColors = [COLORS.red, COLORS.blue, COLORS.ochre, '#64748B'];
+    const basinFills  = ['rgba(204,0,0,0.19)', 'rgba(27,73,101,0.18)', 'rgba(180,83,9,0.18)', 'rgba(100,116,139,0.18)'];
+
+    // Compute 55x55 attraction basin grid
+    const GN = 52;
+    const counts = [0, 0, 0, 0];
+    const ctx1 = s1.ctx;
+    ctx1.save();
+    ctx1.beginPath();
+    ctx1.rect(pad1.l, pad1.t, proj1.pw, proj1.ph);
+    ctx1.clip();
+
+    const cellW = proj1.pw / GN;
+    const cellH = proj1.ph / GN;
+    for (let j = 0; j < GN; j++) {
+      const y0 = 5 - ((j + 0.5) / GN) * 10;
+      for (let i = 0; i < GN; i++) {
+        const x0 = -5 + ((i + 0.5) / GN) * 10;
+        let x = x0, y = y0;
+        for (let k = 0; k < 48; k++) {
+          const a = x * x + y - 11, b = x + y * y - 7;
+          const gx = 4 * x * a + 2 * b + c4.c1;
+          const gy = 2 * a + 4 * y * b + c4.c2;
+          const gn = Math.hypot(gx, gy);
+          if (gn < 0.02) break;
+          const st = Math.min(0.032, 0.30 / gn);
+          x -= st * gx; y -= st * gy;
+        }
+        let bestIdx = 0, bestD = Infinity;
+        for (let mi = 0; mi < 4; mi++) {
+          const d = Math.hypot(x - m.minima[mi].x, y - m.minima[mi].y);
+          if (d < bestD) { bestD = d; bestIdx = mi; }
+        }
+        counts[bestIdx]++;
+        if (c4.showMap) {
+          ctx1.fillStyle = basinFills[bestIdx];
+          ctx1.fillRect(pad1.l + i * cellW, pad1.t + j * cellH, cellW + 0.6, cellH + 0.6);
+        }
+      }
+    }
+
+    // Contours
+    const levels = [-10, 0, 12, 28, 52, 85, 130, 195, 280, 400];
+    drawMarchingContours(ctx1, m.f, box, proj1, levels, 64, 64);
+
+    // Optional scatter test points
+    let displayPcts = counts.map(c => (c / (GN * GN)) * 100);
+    if (c4.scatterPts) {
+      const scCounts = [0, 0, 0, 0];
+      c4.scatterPts.forEach(sp => {
+        const tr = m.descend(sp[0], sp[1], 75);
+        const end = tr[tr.length - 1];
+        let bi = 0, bd = Infinity;
+        m.minima.forEach((mn, idx) => {
+          const d = Math.hypot(end[0] - mn.x, end[1] - mn.y);
+          if (d < bd) { bd = d; bi = idx; }
+        });
+        scCounts[bi]++;
+        ctx1.beginPath();
+        ctx1.arc(proj1.xToPx(sp[0]), proj1.yToPx(sp[1]), 3.3, 0, Math.PI * 2);
+        ctx1.fillStyle = basinColors[bi];
+        ctx1.fill();
+        ctx1.strokeStyle = '#ffffff';
+        ctx1.lineWidth = 0.9;
+        ctx1.stroke();
+      });
+      displayPcts = scCounts.map(c => (c / c4.scatterPts.length) * 100);
+    }
+
+    // Trajectories (Quad micro-perturbed starts or Single start)
+    const starts = c4.quadMode
+      ? [
+          [c4.cx - c4.delta, c4.cy + c4.delta],
+          [c4.cx + c4.delta, c4.cy + c4.delta],
+          [c4.cx - c4.delta, c4.cy - c4.delta],
+          [c4.cx + c4.delta, c4.cy - c4.delta]
+        ]
+      : [[c4.cx, c4.cy]];
+
+    starts.forEach(st => {
+      const tr = m.descend(st[0], st[1], 110);
+      const end = tr[tr.length - 1];
+      let bi = 0, bd = Infinity;
+      m.minima.forEach((mn, idx) => {
+        const d = Math.hypot(end[0] - mn.x, end[1] - mn.y);
+        if (d < bd) { bd = d; bi = idx; }
+      });
+      const col = basinColors[bi];
+      ctx1.strokeStyle = col;
+      ctx1.lineWidth = 2.4;
+      ctx1.beginPath();
+      tr.forEach((p, k) => {
+        const px = proj1.xToPx(p[0]), py = proj1.yToPx(p[1]);
+        if (k === 0) ctx1.moveTo(px, py);
+        else ctx1.lineTo(px, py);
+      });
+      ctx1.stroke();
+
+      ctx1.beginPath();
+      ctx1.arc(proj1.xToPx(st[0]), proj1.yToPx(st[1]), 5.0, 0, Math.PI * 2);
+      ctx1.fillStyle = col;
+      ctx1.fill();
+      ctx1.strokeStyle = '#ffffff';
+      ctx1.lineWidth = 1.3;
+      ctx1.stroke();
+    });
+
+    // Draw 4 minima markers (Star for #0 global best, X for traps #1-#3)
+    m.minima.forEach((mn, idx) => {
+      const px = proj1.xToPx(mn.x), py = proj1.yToPx(mn.y);
+      if (idx === 0) {
+        drawStar(ctx1, px, py, 9, COLORS.red);
+      } else {
+        ctx1.save();
+        ctx1.strokeStyle = '#ffffff';
+        ctx1.lineWidth = 4.2;
+        ctx1.beginPath();
+        ctx1.moveTo(px - 5.5, py - 5.5); ctx1.lineTo(px + 5.5, py + 5.5);
+        ctx1.moveTo(px + 5.5, py - 5.5); ctx1.lineTo(px - 5.5, py + 5.5);
+        ctx1.stroke();
+        ctx1.strokeStyle = basinColors[idx];
+        ctx1.lineWidth = 2.4;
+        ctx1.stroke();
+        ctx1.restore();
+      }
+    });
+    ctx1.restore();
+
+    // Right Bar Chart: 4 Basins Share
+    const ctx2 = s2.ctx;
+    const pad2 = { l: 58, r: 18, t: 24, b: 52 };
+    const maxBarY = Math.max(40, Math.ceil(Math.max(...displayPcts) / 10) * 10 + 5);
+    const proj2 = drawAxesFrame(ctx2, pad2, s2.w, s2.h, 0, 4, 0, maxBarY, '', '收敛占比 (%)', {
+      nXTicks: 4, nYTicks: 4, xFmt: () => ''
+    });
+
+    const barNames = ['全局最优', '局部陷阱 1', '局部陷阱 2', '局部陷阱 3'];
+    for (let i = 0; i < 4; i++) {
+      const cx = proj2.xToPx(i + 0.5);
+      const bw = Math.min(54, proj2.pw / 6.2);
+      const topY = proj2.yToPx(displayPcts[i]);
+      const botY = proj2.yToPx(0);
+      ctx2.fillStyle = basinColors[i];
+      ctx2.fillRect(cx - bw / 2, topY, bw, botY - topY);
+
+      ctx2.fillStyle = i === 0 ? COLORS.red : COLORS.ink;
+      ctx2.font = `bold 12.2px ${FONT_MONO}`;
+      ctx2.textAlign = 'center';
+      ctx2.fillText(`${displayPcts[i].toFixed(1)}%`, cx, topY - 6);
+
+      ctx2.fillStyle = COLORS.ink;
+      ctx2.font = `12px ${FONT_SERIF}`;
+      ctx2.fillText(barNames[i], cx, botY + 16);
+      ctx2.fillStyle = '#64748B';
+      ctx2.font = `11px ${FONT_MONO}`;
+      ctx2.fillText(`f=${m.minima[i].f.toFixed(1)}`, cx, botY + 32);
+    }
+
+    // Bottom Chart: Rastrigin High-D Collapse
+    const ctx3 = s3.ctx;
+    const pad3 = { l: 58, r: 20, t: 22, b: 38 };
+    const maxR = Math.max(20, Math.ceil(Math.max(...c4.rastRates, 15) / 5) * 5 + 5);
+    const proj3 = drawAxesFrame(ctx3, pad3, s3.w, s3.h, 0, 5, 0, maxR, '', '全局命中率 (%)', {
+      nXTicks: 5, nYTicks: 4, xFmt: () => ''
+    });
+
+    const dimLabels = ['1D (~9¹ 坑)', '2D (~9² 坑)', '3D (~9³ 坑)', '5D (~5.9万坑)', '10D (~35亿坑)'];
+    const rCols = [COLORS.blue, COLORS.ochre, COLORS.ochre, COLORS.red, COLORS.red];
+    c4.rastRates.forEach((rate, i) => {
+      const cx = proj3.xToPx(i + 0.5);
+      const bw = Math.min(64, proj3.pw / 8.5);
+      const topY = proj3.yToPx(rate);
+      const botY = proj3.yToPx(0);
+      ctx3.fillStyle = rCols[i];
+      ctx3.fillRect(cx - bw / 2, topY, bw, Math.max(1.5, botY - topY));
+
+      ctx3.fillStyle = rate === 0 ? COLORS.red : COLORS.ink;
+      ctx3.font = `bold 12px ${FONT_MONO}`;
+      ctx3.textAlign = 'center';
+      ctx3.fillText(`${rate.toFixed(1)}%`, cx, topY - 6);
+
+      ctx3.fillStyle = COLORS.ink;
+      ctx3.font = `12px ${FONT_SERIF}`;
+      ctx3.fillText(dimLabels[i], cx, botY + 18);
+    });
+
+    // Update Badges & KPIs
+    const gPct = displayPcts[0].toFixed(1) + '%';
+    document.getElementById('c4-basin-badge').textContent = `全局盆地占比 ${gPct}`;
+    document.getElementById('c4-rast-badge').textContent = `每维度随机重启 ${c4.nRest} 次实测`;
+    document.getElementById('c4-kpi-gmin').textContent = m.minima[0].f.toFixed(1);
+    document.getElementById('c4-kpi-gpct').textContent = gPct;
+    document.getElementById('c4-kpi-r1d').textContent = c4.rastRates[0].toFixed(1) + '%';
+    document.getElementById('c4-kpi-rhigh').textContent = `${c4.rastRates[3].toFixed(1)}% / ${c4.rastRates[4].toFixed(1)}%`;
+
+    cBasin._proj = proj1;
+  }
+
+  /* ===================================================================== */
+  /* CASE 5 IMPLEMENTATION                                                 */
+  /* ===================================================================== */
+  const c5 = {
+    eps: 0.003,
+    y0: 2.10,
+    gamma: 0.85,
+    alpha: 0.16,
+    showMom: false,
+    showNewton: false,
+    px0: -0.35,
+    pw: 0.56,
+    kmax: 55,
+    stepShown: 55
+  };
+
+  function renderCase5() {
+    const cSaddle  = document.getElementById('c5-saddle');
+    const cPlateau = document.getElementById('c5-plateau');
+    const cHist    = document.getElementById('c5-history');
+    const s1 = setupCanvas(cSaddle);
+    const s2 = setupCanvas(cPlateau);
+    const s3 = setupCanvas(cHist);
+    const maxIdx = Math.min(c5.stepShown, c5.kmax);
+
+    // ---- Trap A: Saddle f(x1, x2) = 0.5*(x2^2 - gamma * x1^2) ----
+    const fS = (x, y) => 0.5 * (y * y - c5.gamma * x * x);
+    const gS = (x, y) => [-c5.gamma * x, y];
+    const box1 = { xMin: -2.4, xMax: 2.4, yMin: -2.4, yMax: 2.4 };
+    const pad1 = { l: 58, r: 16, t: 16, b: 42 };
+    const proj1 = drawAxesFrame(s1.ctx, pad1, s1.w, s1.h, -2.4, 2.4, -2.4, 2.4, 'x₁（逃逸轴）', 'x₂（吸引轴）', { nXTicks: 4, nYTicks: 4 });
+
+    const ctx1 = s1.ctx;
+    ctx1.save();
+    ctx1.beginPath();
+    ctx1.rect(pad1.l, pad1.t, proj1.pw, proj1.ph);
+    ctx1.clip();
+
+    const sLevels = [-2.2, -1.5, -0.9, -0.45, -0.15, 0, 0.15, 0.45, 0.9, 1.5, 2.2];
+    drawMarchingContours(ctx1, fS, box1, proj1, sLevels, 64, 64, (c, iso) => {
+      if (Math.abs(iso) < 1e-6) {
+        c.strokeStyle = 'rgba(71, 85, 105, 0.7)';
+        c.lineWidth = 1.2;
+        c.setLineDash([]);
+      } else if (iso < 0) {
+        c.strokeStyle = 'rgba(100, 116, 139, 0.52)';
+        c.lineWidth = 1.0;
+        c.setLineDash([4, 3]);
+      } else {
+        c.strokeStyle = 'rgba(100, 116, 139, 0.48)';
+        c.lineWidth = 1.0;
+        c.setLineDash([]);
+      }
+    });
+
+    // Simulate GD, Momentum, Newton on Saddle
+    const trGD = [[c5.eps, c5.y0]];
+    const trMom = [[c5.eps, c5.y0]];
+    const trNewt = [[c5.eps, c5.y0]];
+    let stallSteps = 0;
+    {
+      let x = c5.eps, y = c5.y0;
+      for (let k = 0; k < c5.kmax; k++) {
+        const [gx, gy] = gS(x, y);
+        if (Math.hypot(gx, gy) < 0.15) stallSteps++;
+        x = Math.max(-3.5, Math.min(3.5, x - c5.alpha * gx));
+        y = Math.max(-3.5, Math.min(3.5, y - c5.alpha * gy));
+        trGD.push([x, y]);
+      }
+    }
+    {
+      let x = c5.eps, y = c5.y0, vx = 0, vy = 0;
+      for (let k = 0; k < c5.kmax; k++) {
+        const [gx, gy] = gS(x, y);
+        vx = 0.78 * vx - c5.alpha * gx;
+        vy = 0.78 * vy - c5.alpha * gy;
+        x = Math.max(-3.5, Math.min(3.5, x + vx));
+        y = Math.max(-3.5, Math.min(3.5, y + vy));
+        trMom.push([x, y]);
+      }
+    }
+    {
+      // Pure Newton: x_{k+1} = x_k - H^{-1} g = x_k - [(-gamma)^{-1}(-gamma x_k), 1^{-1} y_k] = (0, 0) in 1 step!
+      for (let k = 0; k < c5.kmax; k++) trNewt.push([0, 0]);
+    }
+
+    const drawTr2D = (pts, col, lw) => {
+      const lim = Math.min(maxIdx, pts.length - 1);
+      ctx1.strokeStyle = col;
+      ctx1.lineWidth = lw;
+      ctx1.setLineDash([]);
+      ctx1.beginPath();
+      for (let k = 0; k <= lim; k++) {
+        const px = proj1.xToPx(pts[k][0]), py = proj1.yToPx(pts[k][1]);
+        if (k === 0) ctx1.moveTo(px, py);
+        else ctx1.lineTo(px, py);
+      }
+      ctx1.stroke();
+      for (let k = 0; k <= lim; k += 2) {
+        ctx1.beginPath();
+        ctx1.arc(proj1.xToPx(pts[k][0]), proj1.yToPx(pts[k][1]), k === 0 ? 5 : 3.1, 0, Math.PI * 2);
+        ctx1.fillStyle = col;
+        ctx1.fill();
+      }
+    };
+
+    if (c5.showMom) drawTr2D(trMom, COLORS.blue, 2.0);
+    if (c5.showNewton) drawTr2D(trNewt, COLORS.green, 2.0);
+    drawTr2D(trGD, COLORS.red, 2.3);
+
+    // Saddle X marker at (0,0)
+    const sx0 = proj1.xToPx(0), sy0 = proj1.yToPx(0);
+    ctx1.strokeStyle = '#111827';
+    ctx1.lineWidth = 3.2;
+    ctx1.beginPath();
+    ctx1.moveTo(sx0 - 6, sy0 - 6); ctx1.lineTo(sx0 + 6, sy0 + 6);
+    ctx1.moveTo(sx0 + 6, sy0 - 6); ctx1.lineTo(sx0 - 6, sy0 + 6);
+    ctx1.stroke();
+    ctx1.fillStyle = COLORS.red;
+    ctx1.font = `bold 11.8px ${FONT_SERIF}`;
+    ctx1.fillText('鞍点 (0,0): ∇f = 0', sx0 + 9, sy0 + 17);
+    ctx1.restore();
+
+    // ---- Trap B: Flat Plateau ----
+    const w2 = c5.pw * c5.pw;
+    const fP = x => -0.6 * Math.exp(-((x + 2.0) * (x + 2.0)) / w2) - 1.8 * Math.exp(-((x - 1.5) * (x - 1.5)) / (1.25 * w2));
+    const dfP = x => {
+      const t1 = -0.6 * Math.exp(-((x + 2.0) * (x + 2.0)) / w2) * (-2 * (x + 2.0) / w2);
+      const t2 = -1.8 * Math.exp(-((x - 1.5) * (x - 1.5)) / (1.25 * w2)) * (-2 * (x - 1.5) / (1.25 * w2));
+      return t1 + t2;
+    };
+
+    const pad2 = { l: 60, r: 16, t: 16, b: 42 };
+    const proj2 = drawAxesFrame(s2.ctx, pad2, s2.w, s2.h, -4, 4, -2.0, 0.5, '设计变量 x', '目标函数 f(x)', { nXTicks: 4, nYTicks: 5 });
+    const ctx2 = s2.ctx;
+    ctx2.save();
+    ctx2.beginPath();
+    ctx2.rect(pad2.l, pad2.t, proj2.pw, proj2.ph);
+    ctx2.clip();
+
+    // Highlight zero-gradient blind zones (|f'(x)| < 0.015)
+    ctx2.fillStyle = 'rgba(245, 158, 11, 0.14)';
+    const nScan = 220;
+    for (let i = 0; i < nScan; i++) {
+      const xm = -4 + ((i + 0.5) / nScan) * 8;
+      if (Math.abs(dfP(xm)) < 0.015) {
+        const pxL = proj2.xToPx(-4 + (i / nScan) * 8);
+        const pxR = proj2.xToPx(-4 + ((i + 1) / nScan) * 8);
+        ctx2.fillRect(pxL, pad2.t, pxR - pxL + 0.6, proj2.ph);
+      }
+    }
+    ctx2.fillStyle = COLORS.ochre;
+    ctx2.font = `11.5px ${FONT_SERIF}`;
+    ctx2.fillText('浅黄阴影：|f\'(x)| < 0.015 零梯度盲区', pad2.l + 10, pad2.t + 16);
+
+    // Plateau curve
+    ctx2.beginPath();
+    ctx2.strokeStyle = '#111827';
+    ctx2.lineWidth = 2.4;
+    for (let i = 0; i <= 260; i++) {
+      const xv = -4 + (i / 260) * 8;
+      const px = proj2.xToPx(xv), py = proj2.yToPx(fP(xv));
+      if (i === 0) ctx2.moveTo(px, py);
+      else ctx2.lineTo(px, py);
+    }
+    ctx2.stroke();
+
+    // Simulate GD on Plateau
+    const trP = [c5.px0];
+    {
+      let x = c5.px0;
+      for (let k = 0; k < c5.kmax; k++) {
+        x = Math.max(-3.95, Math.min(3.95, x - c5.alpha * dfP(x)));
+        trP.push(x);
+      }
+    }
+    const limP = Math.min(maxIdx, trP.length - 1);
+    ctx2.strokeStyle = COLORS.red;
+    ctx2.lineWidth = 2.4;
+    ctx2.beginPath();
+    for (let k = 0; k <= limP; k++) {
+      const px = proj2.xToPx(trP[k]), py = proj2.yToPx(fP(trP[k]));
+      if (k === 0) ctx2.moveTo(px, py);
+      else ctx2.lineTo(px, py);
+    }
+    ctx2.stroke();
+
+    const pEnd = trP[limP];
+    ctx2.beginPath();
+    ctx2.arc(proj2.xToPx(pEnd), proj2.yToPx(fP(pEnd)), 6.2, 0, Math.PI * 2);
+    ctx2.fillStyle = COLORS.red;
+    ctx2.fill();
+    ctx2.strokeStyle = '#ffffff';
+    ctx2.lineWidth = 1.4;
+    ctx2.stroke();
+
+    drawStar(ctx2, proj2.xToPx(1.5), proj2.yToPx(fP(1.5)), 8.5, COLORS.blue);
+    ctx2.fillStyle = COLORS.blue;
+    ctx2.font = `bold 12px ${FONT_SERIF}`;
+    ctx2.textAlign = 'center';
+    ctx2.fillText('全局最优', proj2.xToPx(1.5), proj2.yToPx(fP(1.5)) + 20);
+    ctx2.restore();
+
+    // ---- Bottom Saddle History Chart: f(x_k) & ||grad f(x_k)|| ----
+    const pad3 = { l: 62, r: 18, t: 14, b: 40 };
+    const proj3 = drawAxesFrame(s3.ctx, pad3, s3.w, s3.h, 0, c5.kmax, -2.5, 2.5, '迭代步数 k', 'f(xₖ) / ‖∇f‖', {
+      nXTicks: 5, nYTicks: 5, xFmt: v => Math.round(v).toString()
+    });
+    const ctx3 = s3.ctx;
+    ctx3.save();
+    ctx3.beginPath();
+    ctx3.rect(pad3.l, pad3.t, proj3.pw, proj3.ph);
+    ctx3.clip();
+
+    // Zero baseline
+    ctx3.strokeStyle = '#94a3b8';
+    ctx3.setLineDash([4, 3]);
+    ctx3.beginPath();
+    ctx3.moveTo(pad3.l, proj3.yToPx(0));
+    ctx3.lineTo(pad3.l + proj3.pw, proj3.yToPx(0));
+    ctx3.stroke();
+    ctx3.setLineDash([]);
+
+    // Plot GD f(x_k) and ||grad||
+    const limG = Math.min(maxIdx, trGD.length - 1);
+    ctx3.strokeStyle = COLORS.red;
+    ctx3.lineWidth = 2.2;
+    ctx3.beginPath();
+    for (let k = 0; k <= limG; k++) {
+      const fv = Math.max(-2.15, Math.min(2.45, fS(trGD[k][0], trGD[k][1])));
+      if (k === 0) ctx3.moveTo(proj3.xToPx(k), proj3.yToPx(fv));
+      else ctx3.lineTo(proj3.xToPx(k), proj3.yToPx(fv));
+    }
+    ctx3.stroke();
+
+    ctx3.strokeStyle = COLORS.slate;
+    ctx3.lineWidth = 1.8;
+    ctx3.setLineDash([5, 3]);
+    ctx3.beginPath();
+    for (let k = 0; k <= limG; k++) {
+      const [gx, gy] = gS(trGD[k][0], trGD[k][1]);
+      const gn = Math.min(2.45, Math.hypot(gx, gy));
+      if (k === 0) ctx3.moveTo(proj3.xToPx(k), proj3.yToPx(gn));
+      else ctx3.lineTo(proj3.xToPx(k), proj3.yToPx(gn));
+    }
+    ctx3.stroke();
+    ctx3.setLineDash([]);
+
+    if (c5.showMom) {
+      ctx3.strokeStyle = COLORS.blue;
+      ctx3.lineWidth = 2.0;
+      ctx3.beginPath();
+      for (let k = 0; k <= limG; k++) {
+        const fv = Math.max(-2.15, Math.min(2.45, fS(trMom[k][0], trMom[k][1])));
+        if (k === 0) ctx3.moveTo(proj3.xToPx(k), proj3.yToPx(fv));
+        else ctx3.lineTo(proj3.xToPx(k), proj3.yToPx(fv));
+      }
+      ctx3.stroke();
+    }
+
+    ctx3.fillStyle = COLORS.red;
+    ctx3.font = `11.8px ${FONT_SERIF}`;
+    ctx3.fillText('— 梯度下降 f(xₖ)（中间平坦段 = 鞍点停滞平台期）', pad3.l + 12, pad3.t + 16);
+    ctx3.fillStyle = COLORS.slate;
+    ctx3.fillText('--- 梯度范数 ‖∇f(xₖ)‖', pad3.l + 305, pad3.t + 16);
+    ctx3.restore();
+
+    // Update Badges & KPIs
+    const sb = document.getElementById('c5-saddle-badge');
+    if (Math.abs(c5.eps) < 1e-6) {
+      sb.className = 'badge bad';
+      sb.textContent = 'ε = 0：永久锁死在马鞍点 (0,0)！';
+    } else if (stallSteps >= 12) {
+      sb.className = 'badge warn';
+      sb.textContent = `鞍点滞留 ${stallSteps} 步后才缓慢滑出`;
+    } else {
+      sb.className = 'badge good';
+      sb.textContent = '偏离鞍点较远：顺利沿负曲率方向滑下';
+    }
+
+    const pg = Math.abs(dfP(c5.px0));
+    const pb = document.getElementById('c5-plat-badge');
+    if (Math.abs(pEnd - 1.5) < 0.25) {
+      pb.className = 'badge good';
+      pb.textContent = '成功滑入右侧全局最优谷底';
+    } else if (Math.abs(pEnd + 2.0) < 0.30) {
+      pb.className = 'badge warn';
+      pb.textContent = '滑入左侧次优局部浅坑 (f = -0.60)';
+    } else {
+      pb.className = 'badge bad';
+      pb.textContent = '‖∇f‖ ≈ 0：卡死在零梯度高原盲区！';
+    }
+
+    document.getElementById('c5-kpi-stall').textContent = `${stallSteps} 步`;
+    document.getElementById('c5-kpi-pgrad').textContent = pg < 1e-3 ? pg.toExponential(1) : pg.toFixed(3);
+
+    cSaddle._proj = proj1;
+    cPlateau._proj = proj2;
+  }
+
+  /* ===================================================================== */
+  /* CASE 6 IMPLEMENTATION                                                 */
+  /* ===================================================================== */
+  const c6 = {
+    h: 0.005,
+    sigma: 0.11,
+    x0: -2.35,
+    alpha: 0.04,
+    showPSO: false,
+    discStart: 1,
+    discAlg: 'grad',
+    kmax: 35,
+    stepShown: 35
+  };
+
+  const DISC_CATALOG = [8.2, 7.1, 6.5, 5.2, 5.8, 4.4, 3.9, 4.6, 5.1, 6.0, 6.9, 7.8];
+
+  function renderCase6() {
+    const cNoisy = document.getElementById('c6-noisy');
+    const cDisc  = document.getElementById('c6-discrete');
+    const cScan  = document.getElementById('c6-gradscan');
+    const s1 = setupCanvas(cNoisy);
+    const s2 = setupCanvas(cDisc);
+    const s3 = setupCanvas(cScan);
+    const maxIdx = Math.min(c6.stepShown, c6.kmax);
+
+    const fClean = x => 0.36 * (x - 0.5) * (x - 0.5) + 0.5;
+    const dfClean = x => 0.72 * (x - 0.5);
+    const fNoisy = x => fClean(x) + c6.sigma * (0.58 * Math.sin(22.0 * x) + 0.42 * Math.cos(39.0 * x + 0.4));
+    const fdGrad = x => (fNoisy(x + c6.h) - fNoisy(x)) / c6.h;
+
+    // ---- Left Canvas: Noisy CFD Blackbox ----
+    const pad1 = { l: 58, r: 16, t: 16, b: 42 };
+    const proj1 = drawAxesFrame(s1.ctx, pad1, s1.w, s1.h, -3, 3, 0, 5.0, '设计参数 x（如翼型弯度 m）', '仿真目标 f(x)', { nXTicks: 6, nYTicks: 5 });
+    const ctx1 = s1.ctx;
+    ctx1.save();
+    ctx1.beginPath();
+    ctx1.rect(pad1.l, pad1.t, proj1.pw, proj1.ph);
+    ctx1.clip();
+
+    // Smooth macro trend (dashed blue)
+    ctx1.strokeStyle = COLORS.blue;
+    ctx1.lineWidth = 2.0;
+    ctx1.setLineDash([6, 4]);
+    ctx1.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const xv = -3 + (i / 200) * 6;
+      if (i === 0) ctx1.moveTo(proj1.xToPx(xv), proj1.yToPx(fClean(xv)));
+      else ctx1.lineTo(proj1.xToPx(xv), proj1.yToPx(fClean(xv)));
+    }
+    ctx1.stroke();
+    ctx1.setLineDash([]);
+
+    // Noisy CFD curve
+    ctx1.strokeStyle = '#1f2937';
+    ctx1.lineWidth = 1.45;
+    ctx1.beginPath();
+    for (let i = 0; i <= 520; i++) {
+      const xv = -3 + (i / 520) * 6;
+      if (i === 0) ctx1.moveTo(proj1.xToPx(xv), proj1.yToPx(fNoisy(xv)));
+      else ctx1.lineTo(proj1.xToPx(xv), proj1.yToPx(fNoisy(xv)));
+    }
+    ctx1.stroke();
+
+    // Simulate FD-GD with realistic cautious step size & backtracking line search
+    const trFD = [c6.x0];
+    {
+      let x = c6.x0;
+      for (let k = 0; k < c6.kmax; k++) {
+        const g = fdGrad(x);
+        if (Math.abs(g) < 1e-6) { trFD.push(x); continue; }
+        let step = -c6.alpha * g;
+        // Clamp per-step move to local trust radius so FD-GD follows local slope honestly
+        step = Math.max(-0.18, Math.min(0.18, step));
+        let t = 1.0;
+        const fx = fNoisy(x);
+        for (let ls = 0; ls < 8; ls++) {
+          const xn = Math.max(-2.95, Math.min(2.95, x + t * step));
+          if (fNoisy(xn) <= fx + 1e-7) {
+            x = xn;
+            break;
+          }
+          t *= 0.5;
+        }
+        trFD.push(x);
+      }
+    }
+
+    // Optional Derivative-free 6-particle PSO squad (deterministic seed so sliders stay smooth!)
+    if (c6.showPSO) {
+      const pPos = [-2.5, -1.6, -0.7, 0.1, 1.3, 2.4];
+      const pVel = [0.1, -0.1, 0.15, -0.05, -0.12, -0.2];
+      const pBest = pPos.slice();
+      let gBest = pPos[0];
+      pPos.forEach(p => { if (fNoisy(p) < fNoisy(gBest)) gBest = p; });
+      for (let k = 0; k < maxIdx; k++) {
+        for (let i = 0; i < pPos.length; i++) {
+          const r1 = 0.55 + 0.3 * Math.sin(k * 1.7 + i);
+          const r2 = 0.60 + 0.3 * Math.cos(k * 2.3 + i);
+          pVel[i] = 0.62 * pVel[i] + 1.1 * r1 * (pBest[i] - pPos[i]) + 1.2 * r2 * (gBest - pPos[i]);
+          pPos[i] = Math.max(-2.9, Math.min(2.9, pPos[i] + pVel[i]));
+          if (fNoisy(pPos[i]) < fNoisy(pBest[i])) pBest[i] = pPos[i];
+          if (fNoisy(pPos[i]) < fNoisy(gBest)) gBest = pPos[i];
+        }
+      }
+      pPos.forEach(p => {
+        ctx1.beginPath();
+        ctx1.arc(proj1.xToPx(p), proj1.yToPx(fNoisy(p)), 5.0, 0, Math.PI * 2);
+        ctx1.fillStyle = COLORS.green;
+        ctx1.fill();
+        ctx1.strokeStyle = '#ffffff';
+        ctx1.lineWidth = 1.2;
+        ctx1.stroke();
+      });
+      ctx1.fillStyle = COLORS.green;
+      ctx1.font = `bold 11.8px ${FONT_SERIF}`;
+      ctx1.fillText(`绿点: 6粒子无导数 PSO 最优 x=${gBest.toFixed(2)}`, pad1.l + 10, pad1.t + 18);
+    }
+
+    // Draw FD-GD path
+    const limF = Math.min(maxIdx, trFD.length - 1);
+    ctx1.strokeStyle = COLORS.red;
+    ctx1.lineWidth = 2.3;
+    ctx1.beginPath();
+    for (let k = 0; k <= limF; k++) {
+      const px = proj1.xToPx(trFD[k]), py = proj1.yToPx(fNoisy(trFD[k]));
+      if (k === 0) ctx1.moveTo(px, py);
+      else ctx1.lineTo(px, py);
+    }
+    ctx1.stroke();
+
+    const xEnd = trFD[limF];
+    ctx1.beginPath();
+    ctx1.arc(proj1.xToPx(xEnd), proj1.yToPx(fNoisy(xEnd)), 6.2, 0, Math.PI * 2);
+    ctx1.fillStyle = COLORS.red;
+    ctx1.fill();
+    ctx1.strokeStyle = '#ffffff';
+    ctx1.lineWidth = 1.4;
+    ctx1.stroke();
+
+    drawStar(ctx1, proj1.xToPx(0.5), proj1.yToPx(0.5), 8.5, COLORS.blue);
+    ctx1.restore();
+
+    // ---- Right Canvas: Discrete Catalog Variables (#1..#12) ----
+    const pad2 = { l: 56, r: 16, t: 16, b: 42 };
+    const proj2 = drawAxesFrame(s2.ctx, pad2, s2.w, s2.h, 0.5, 12.5, 3.0, 9.0, '离散规格编号（型钢型号 #1–#12）', '工程造价目标', {
+      nXTicks: 6, nYTicks: 6, xFmt: v => Math.round(v).toString()
+    });
+    const ctx2 = s2.ctx;
+    ctx2.save();
+    ctx2.beginPath();
+    ctx2.rect(pad2.l, pad2.t, proj2.pw, proj2.ph);
+    ctx2.clip();
+
+    // Step staircase
+    ctx2.strokeStyle = '#111827';
+    ctx2.lineWidth = 2.2;
+    ctx2.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const xL = i + 0.5, xR = i + 1.5;
+      const yV = DISC_CATALOG[i];
+      if (i === 0) ctx2.moveTo(proj2.xToPx(xL), proj2.yToPx(yV));
+      else ctx2.lineTo(proj2.xToPx(xL), proj2.yToPx(yV));
+      ctx2.lineTo(proj2.xToPx(xR), proj2.yToPx(yV));
+    }
+    ctx2.stroke();
+
+    // Catalog dots
+    for (let i = 0; i < 12; i++) {
+      const cx = proj2.xToPx(i + 1), cy = proj2.yToPx(DISC_CATALOG[i]);
+      if (i === 6) {
+        drawStar(ctx2, cx, cy, 9, COLORS.red);
+      } else {
+        ctx2.beginPath();
+        ctx2.arc(cx, cy, 4.8, 0, Math.PI * 2);
+        ctx2.fillStyle = COLORS.blue;
+        ctx2.fill();
+      }
+    }
+
+    // Discrete search path from c6.discStart (1..12)
+    const dPath = [c6.discStart - 1];
+    {
+      let cur = c6.discStart - 1;
+      if (c6.discAlg === 'grad') {
+        // df/dx = 0 inside step -> stays put!
+      } else if (c6.discAlg === 'hill') {
+        for (let k = 0; k < maxIdx; k++) {
+          let best = cur;
+          if (cur > 0 && DISC_CATALOG[cur - 1] < DISC_CATALOG[best]) best = cur - 1;
+          if (cur < 11 && DISC_CATALOG[cur + 1] < DISC_CATALOG[best]) best = cur + 1;
+          if (best === cur) break;
+          cur = best;
+          dPath.push(cur);
+        }
+      } else {
+        // Metaheuristic jump sequence (explores ±1, ±2, ±3 neighborhood, escapes #4 trap to #7)
+        const jumps = [2, 1, -1, 3, 1, -1, 2, -1];
+        for (let k = 0; k < Math.min(maxIdx, jumps.length); k++) {
+          const cand = Math.max(0, Math.min(11, cur + Math.sign(6 - cur) * Math.abs(jumps[k])));
+          if (DISC_CATALOG[cand] <= DISC_CATALOG[cur] + 0.7) {
+            cur = cand;
+            dPath.push(cur);
+          }
+          if (cur === 6) break;
+        }
+      }
+    }
+
+    // Render discrete path hops
+    ctx2.strokeStyle = COLORS.red;
+    ctx2.lineWidth = 2.2;
+    ctx2.setLineDash([4, 3]);
+    ctx2.beginPath();
+    dPath.forEach((idx, k) => {
+      const px = proj2.xToPx(idx + 1), py = proj2.yToPx(DISC_CATALOG[idx]);
+      if (k === 0) ctx2.moveTo(px, py);
+      else ctx2.lineTo(px, py);
+    });
+    ctx2.stroke();
+    ctx2.setLineDash([]);
+
+    const dEnd = dPath[dPath.length - 1];
+    ctx2.beginPath();
+    ctx2.arc(proj2.xToPx(dEnd + 1), proj2.yToPx(DISC_CATALOG[dEnd]), 7.2, 0, Math.PI * 2);
+    ctx2.strokeStyle = COLORS.red;
+    ctx2.lineWidth = 2.5;
+    ctx2.stroke();
+
+    ctx2.fillStyle = COLORS.red;
+    ctx2.font = `bold 11.8px ${FONT_SERIF}`;
+    ctx2.textAlign = 'center';
+    ctx2.fillText('最优型号 #7 (3.9)', proj2.xToPx(7), proj2.yToPx(3.9) + 21);
+    ctx2.restore();
+
+    // ---- Bottom Canvas: Apparent FD Slope vs True Macro Slope ----
+    const pad3 = { l: 60, r: 18, t: 14, b: 40 };
+    const proj3 = drawAxesFrame(s3.ctx, pad3, s3.w, s3.h, -3, 3, -4.0, 4.0, '设计参数 x', '斜率 g_FD(x)', { nXTicks: 6, nYTicks: 4 });
+    const ctx3 = s3.ctx;
+    ctx3.save();
+    ctx3.beginPath();
+    ctx3.rect(pad3.l, pad3.t, proj3.pw, proj3.ph);
+    ctx3.clip();
+
+    // Zero line
+    ctx3.strokeStyle = '#94a3b8';
+    ctx3.beginPath();
+    ctx3.moveTo(pad3.l, proj3.yToPx(0));
+    ctx3.lineTo(pad3.l + proj3.pw, proj3.yToPx(0));
+    ctx3.stroke();
+
+    const NSCAN = 320;
+    let wrongSign = 0, validSign = 0;
+    for (let i = 0; i < NSCAN; i++) {
+      const xm = -2.9 + ((i + 0.5) / NSCAN) * 5.8;
+      if (Math.abs(xm - 0.5) < 0.12) continue;
+      validSign++;
+      const gTrue = dfClean(xm);
+      const gEst  = fdGrad(xm);
+      if (gTrue * gEst < 0) {
+        wrongSign++;
+        const pxL = proj3.xToPx(-2.9 + (i / NSCAN) * 5.8);
+        const pxR = proj3.xToPx(-2.9 + ((i + 1) / NSCAN) * 5.8);
+        ctx3.fillStyle = 'rgba(204, 0, 0, 0.14)';
+        ctx3.fillRect(pxL, pad3.t, pxR - pxL + 0.6, proj3.ph);
+      }
+    }
+
+    // True derivative line
+    ctx3.strokeStyle = COLORS.blue;
+    ctx3.lineWidth = 2.1;
+    ctx3.setLineDash([6, 4]);
+    ctx3.beginPath();
+    ctx3.moveTo(proj3.xToPx(-3), proj3.yToPx(dfClean(-3)));
+    ctx3.lineTo(proj3.xToPx(3), proj3.yToPx(dfClean(3)));
+    ctx3.stroke();
+    ctx3.setLineDash([]);
+
+    // FD derivative curve
+    ctx3.strokeStyle = COLORS.red;
+    ctx3.lineWidth = 1.35;
+    ctx3.beginPath();
+    for (let i = 0; i <= NSCAN; i++) {
+      const xv = -3 + (i / NSCAN) * 6;
+      const gv = Math.max(-4.4, Math.min(4.4, fdGrad(xv)));
+      if (i === 0) ctx3.moveTo(proj3.xToPx(xv), proj3.yToPx(gv));
+      else ctx3.lineTo(proj3.xToPx(xv), proj3.yToPx(gv));
+    }
+    ctx3.stroke();
+    ctx3.restore();
+
+    // Update Badges & KPIs
+    const wrongPct = validSign > 0 ? ((wrongSign / validSign) * 100).toFixed(1) + '%' : '0.0%';
+    document.getElementById('c6-kpi-wrong').textContent = wrongPct;
+    document.getElementById('c6-kpi-end').textContent = xEnd.toFixed(2);
+    document.getElementById('c6-kpi-disc').textContent = `#${dEnd + 1} (f=${DISC_CATALOG[dEnd].toFixed(1)})`;
+
+    const nb = document.getElementById('c6-noise-badge');
+    if (Math.abs(xEnd - 0.5) < 0.25) {
+      nb.className = 'badge good';
+      nb.textContent = `跨过数值毛刺：抵达宏观谷底附近 (x=${xEnd.toFixed(2)})`;
+    } else {
+      nb.className = 'badge bad';
+      nb.textContent = `被虚假反斜率误导：卡死在微毛刺坑 x=${xEnd.toFixed(2)}！`;
+    }
+
+    const db = document.getElementById('c6-disc-badge');
+    if (c6.discAlg === 'grad') {
+      db.className = 'badge bad';
+      db.textContent = `台阶内 df/dx = 0：停留在起点 #${dEnd + 1} 原地不动`;
+    } else if (dEnd === 6) {
+      db.className = 'badge good';
+      db.textContent = '成功跨过局部凸起命中全局最优型号 #7！';
+    } else {
+      db.className = 'badge warn';
+      db.textContent = `贪心爬山被 #5 (f=5.8) 挡住：卡死在局部坑 #${dEnd + 1}`;
+    }
+
+    cNoisy._proj = proj1;
+    cDisc._proj = proj2;
+  }
+
+  /* ==================== Master Render Dispatch ==================== */
+  function renderActiveCase() {
+    if (activeCase === 1) renderCase1();
+    else if (activeCase === 2) renderCase2();
+    else if (activeCase === 3) renderCase3();
+    else if (activeCase === 4) renderCase4();
+    else if (activeCase === 5) renderCase5();
+    else if (activeCase === 6) renderCase6();
+  }
+
+  function activateCase(num) {
+    stopAnim();
+    activeCase = num;
+    document.querySelectorAll('.case-tab').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.case) === num);
+    });
+    document.querySelectorAll('.case-panel').forEach((sec, idx) => {
+      sec.classList.toggle('active', idx + 1 === num);
+    });
+    try { history.replaceState(null, '', `#case=${num}`); } catch (_) {}
+    renderActiveCase();
+  }
+
+  /* ==================== Animation Helper ==================== */
+  function bindPlayback(caseId, stateObj, getKMax, playBtnId, stepBtnId, allBtnId, resetBtnId) {
+    const playBtn = document.getElementById(playBtnId);
+    playBtn.addEventListener('click', () => {
+      if (animTimer) {
+        stopAnim();
+        return;
+      }
+      if (stateObj.stepShown >= getKMax()) stateObj.stepShown = 0;
+      playBtn.textContent = '⏸ 暂停演示';
+      renderActiveCase();
+      animTimer = setInterval(() => {
+        if (stateObj.stepShown < getKMax()) {
+          stateObj.stepShown++;
+          renderActiveCase();
+        } else {
+          stopAnim();
+        }
+      }, caseId === 1 ? 320 : 120);
+    });
+
+    document.getElementById(stepBtnId).addEventListener('click', () => {
+      stopAnim();
+      stateObj.stepShown = Math.min(getKMax(), stateObj.stepShown + 1);
+      renderActiveCase();
+    });
+
+    document.getElementById(allBtnId).addEventListener('click', () => {
+      stopAnim();
+      stateObj.stepShown = getKMax();
+      renderActiveCase();
+    });
+
+    document.getElementById(resetBtnId).addEventListener('click', () => {
+      stopAnim();
+      stateObj.stepShown = 0;
+      renderActiveCase();
+    });
+  }
+
+  /* ==================== Interactive Canvas Drag Binding ==================== */
+  function bindDrag(canvasId, onPoint) {
+    const canvas = document.getElementById(canvasId);
+    let dragging = false;
+    const handle = e => {
+      if (!canvas._proj) return;
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      onPoint(canvas._proj.pxToX(px), canvas._proj.pxToY(py));
+    };
+    canvas.addEventListener('mousedown', e => { dragging = true; handle(e); });
+    window.addEventListener('mousemove', e => { if (dragging) handle(e); });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    canvas.addEventListener('touchstart', e => { dragging = true; handle(e); e.preventDefault(); }, { passive: false });
+    canvas.addEventListener('touchmove', e => { if (dragging) handle(e); e.preventDefault(); }, { passive: false });
+    window.addEventListener('touchend', () => { dragging = false; });
+  }
+
+  /* ==================== Wire Up Tabs & Controls ==================== */
+  document.querySelectorAll('.case-tab').forEach(btn => {
+    btn.addEventListener('click', () => activateCase(Number(btn.dataset.case)));
+  });
+
+  function clearActivePresets(containerId) {
+    document.querySelectorAll(`#${containerId} .btn`).forEach(b => b.classList.remove('active'));
+  }
+
+  // ---- Case 1 Controls ----
+  const syncC1UI = () => {
+    document.getElementById('c1-alpha').value = c1.alpha;
+    document.getElementById('c1-alpha-val').textContent = c1.alpha.toFixed(2);
+    document.getElementById('c1-x0').value = c1.x0;
+    document.getElementById('c1-x0-val').textContent = c1.x0.toFixed(2);
+    document.getElementById('c1-a').value = c1.a;
+    document.getElementById('c1-a-val').textContent = c1.a.toFixed(2);
+    document.getElementById('c1-kmax').value = c1.kmax;
+    document.getElementById('c1-kmax-val').textContent = c1.kmax;
+    document.getElementById('c1-show-tangent').checked = c1.showTangent;
+    document.getElementById('c1-show-newton').checked = c1.showNewton;
+  };
+  document.getElementById('c1-alpha').addEventListener('input', e => {
+    clearActivePresets('c1-presets');
+    c1.alpha = Number(e.target.value);
+    c1.stepShown = c1.kmax;
+    syncC1UI(); renderCase1();
+  });
+  document.getElementById('c1-x0').addEventListener('input', e => {
+    c1.x0 = Number(e.target.value);
+    syncC1UI(); renderCase1();
+  });
+  document.getElementById('c1-a').addEventListener('input', e => {
+    clearActivePresets('c1-presets');
+    c1.a = Number(e.target.value);
+    syncC1UI(); renderCase1();
+  });
+  document.getElementById('c1-kmax').addEventListener('input', e => {
+    c1.kmax = Number(e.target.value);
+    c1.stepShown = c1.kmax;
+    syncC1UI(); renderCase1();
+  });
+  document.getElementById('c1-show-tangent').addEventListener('change', e => { c1.showTangent = e.target.checked; renderCase1(); });
+  document.getElementById('c1-show-newton').addEventListener('change', e => { c1.showNewton = e.target.checked; renderCase1(); });
+
+  document.querySelectorAll('#c1-presets .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopAnim();
+      clearActivePresets('c1-presets');
+      btn.classList.add('active');
+      c1.a = 1.0; c1.x0 = 0.0;
+      const p = btn.dataset.preset;
+      if (p === 'hand') { c1.alpha = 0.25; c1.kmax = 15; }
+      else if (p === 'slow') { c1.alpha = 0.05; c1.kmax = 25; }
+      else if (p === 'good') { c1.alpha = 0.30; c1.kmax = 12; }
+      else if (p === 'newton') { c1.alpha = 0.50; c1.kmax = 6; c1.showNewton = true; }
+      else if (p === 'osc') { c1.alpha = 0.90; c1.kmax = 14; }
+      else if (p === 'div') { c1.alpha = 1.08; c1.kmax = 6; }
+      c1.stepShown = c1.kmax;
+      syncC1UI(); renderCase1();
+    });
+  });
+  bindPlayback(1, c1, () => c1.kmax, 'c1-play', 'c1-step', 'c1-all', 'c1-reset');
+  bindDrag('c1-canvas', x => {
+    c1.x0 = Math.max(-1.5, Math.min(6.8, Number(x.toFixed(2))));
+    syncC1UI(); renderCase1();
+  });
+
+  // ---- Case 2 Controls ----
+  const syncC2UI = () => {
+    document.getElementById('c2-kappa').value = c2.kappa;
+    document.getElementById('c2-kappa-val').textContent = c2.kappa.toFixed(1);
+    document.getElementById('c2-alpha').value = c2.alpha;
+    document.getElementById('c2-alpha-val').textContent = c2.alpha.toFixed(3);
+    document.getElementById('c2-beta').value = c2.beta;
+    document.getElementById('c2-beta-val').textContent = c2.beta.toFixed(2);
+    document.getElementById('c2-theta').value = c2.thetaDeg;
+    document.getElementById('c2-theta-val').textContent = `${c2.thetaDeg}°`;
+    document.getElementById('c2-kmax').value = c2.kmax;
+    document.getElementById('c2-kmax-val').textContent = c2.kmax;
+    document.getElementById('c2-use-kkt').checked = c2.useKKT;
+    ['gd', 'exact', 'mom', 'adam', 'bfgs', 'newton'].forEach(k => {
+      document.getElementById(`c2-alg-${k}`).checked = c2.algs[k];
+    });
+  };
+  ['gd', 'exact', 'mom', 'adam', 'bfgs', 'newton'].forEach(k => {
+    document.getElementById(`c2-alg-${k}`).addEventListener('change', e => {
+      c2.algs[k] = e.target.checked; renderCase2();
+    });
+  });
+  document.getElementById('c2-kappa').addEventListener('input', e => {
+    clearActivePresets('c2-presets');
+    c2.kappa = Number(e.target.value); syncC2UI(); renderCase2();
+  });
+  document.getElementById('c2-alpha').addEventListener('input', e => {
+    clearActivePresets('c2-presets');
+    c2.alpha = Number(e.target.value); syncC2UI(); renderCase2();
+  });
+  document.getElementById('c2-beta').addEventListener('input', e => {
+    clearActivePresets('c2-presets');
+    c2.beta = Number(e.target.value); syncC2UI(); renderCase2();
+  });
+  document.getElementById('c2-theta').addEventListener('input', e => {
+    c2.thetaDeg = Number(e.target.value); syncC2UI(); renderCase2();
+  });
+  document.getElementById('c2-kmax').addEventListener('input', e => {
+    c2.kmax = Number(e.target.value); c2.stepShown = c2.kmax; syncC2UI(); renderCase2();
+  });
+  document.getElementById('c2-use-kkt').addEventListener('change', e => {
+    c2.useKKT = e.target.checked; renderCase2();
+  });
+
+  document.querySelectorAll('#c2-presets .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopAnim();
+      clearActivePresets('c2-presets');
+      btn.classList.add('active');
+      const p = btn.dataset.preset;
+      c2.x0 = 4.20; c2.y0 = 1.10; c2.thetaDeg = 0; c2.useKKT = false;
+      c2.algs = { gd: false, exact: false, mom: false, adam: false, bfgs: false, newton: false };
+      if (p === 'momentum') {
+        c2.kappa = 15; c2.alpha = 0.11; c2.beta = 0.72; c2.kmax = 30;
+        c2.algs.gd = true; c2.algs.mom = true;
+      } else if (p === 'exact') {
+        c2.kappa = 15; c2.alpha = 0.11; c2.kmax = 25;
+        c2.algs.exact = true;
+      } else if (p === 'well') {
+        c2.kappa = 1.5; c2.alpha = 0.18; c2.kmax = 20;
+        c2.algs.gd = true; c2.algs.exact = true;
+      } else if (p === 'severe') {
+        c2.kappa = 35; c2.alpha = 0.052; c2.beta = 0.80; c2.thetaDeg = 14; c2.kmax = 35;
+        c2.algs.gd = true; c2.algs.mom = true; c2.algs.bfgs = true;
+      } else if (p === 'kkt') {
+        c2.kappa = 6.0; c2.alpha = 0.12; c2.beta = 0.60; c2.useKKT = true; c2.kmax = 35;
+        c2.algs.gd = true; c2.algs.bfgs = true;
+      }
+      c2.stepShown = c2.kmax;
+      syncC2UI(); renderCase2();
+    });
+  });
+  bindPlayback(2, c2, () => c2.kmax, 'c2-play', 'c2-step', 'c2-all', 'c2-reset');
+  bindDrag('c2-contour', (x, y) => {
+    c2.x0 = Math.max(-1.0, Math.min(4.8, Number(x.toFixed(2))));
+    c2.y0 = Math.max(-1.55, Math.min(1.55, Number(y.toFixed(2))));
+    renderCase2();
+  });
+
+  // ---- Case 3 Controls ----
+  const syncC3UI = () => {
+    document.getElementById('c3-tri-mode').checked = c3.triMode;
+    document.querySelectorAll('input[name="c3-alg"]').forEach(r => { r.checked = (r.value === c3.alg); });
+    document.getElementById('c3-x0').value = c3.x0;
+    document.getElementById('c3-x0-val').textContent = c3.x0.toFixed(2);
+    document.getElementById('c3-alpha').value = c3.alpha;
+    document.getElementById('c3-alpha-val').textContent = c3.alpha.toFixed(2);
+    document.getElementById('c3-beta').value = c3.beta;
+    document.getElementById('c3-beta-val').textContent = c3.beta.toFixed(2);
+    document.getElementById('c3-amp').value = c3.amp;
+    document.getElementById('c3-amp-val').textContent = c3.amp.toFixed(2);
+    document.getElementById('c3-tilt').value = c3.tilt;
+    document.getElementById('c3-tilt-val').textContent = c3.tilt.toFixed(2);
+  };
+  document.getElementById('c3-tri-mode').addEventListener('change', e => { c3.triMode = e.target.checked; renderCase3(); });
+  document.querySelectorAll('input[name="c3-alg"]').forEach(r => {
+    r.addEventListener('change', e => { c3.alg = e.target.value; renderCase3(); });
+  });
+  document.getElementById('c3-x0').addEventListener('input', e => {
+    c3.triMode = false; c3.x0 = Number(e.target.value); syncC3UI(); renderCase3();
+  });
+  document.getElementById('c3-alpha').addEventListener('input', e => { c3.alpha = Number(e.target.value); syncC3UI(); renderCase3(); });
+  document.getElementById('c3-beta').addEventListener('input', e => { c3.beta = Number(e.target.value); syncC3UI(); renderCase3(); });
+  document.getElementById('c3-amp').addEventListener('input', e => { c3.amp = Number(e.target.value); syncC3UI(); renderCase3(); });
+  document.getElementById('c3-tilt').addEventListener('input', e => { c3.tilt = Number(e.target.value); syncC3UI(); renderCase3(); });
+
+  document.querySelectorAll('#c3-presets .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopAnim();
+      clearActivePresets('c3-presets');
+      btn.classList.add('active');
+      const p = btn.dataset.preset;
+      c3.amp = 1.0; c3.tilt = 0.16; c3.alpha = 0.08; c3.alg = 'gd';
+      if (p === 'tri') { c3.triMode = true; }
+      else if (p === 'left') { c3.triMode = false; c3.x0 = -3.60; }
+      else if (p === 'right') { c3.triMode = false; c3.x0 = 3.80; }
+      else if (p === 'mid') { c3.triMode = false; c3.x0 = 1.20; }
+      else if (p === 'mom_escape') { c3.triMode = false; c3.x0 = 3.80; c3.alg = 'mom'; c3.beta = 0.90; c3.alpha = 0.07; }
+      else if (p === 'newton_trap') { c3.triMode = false; c3.x0 = 1.38; c3.alg = 'newton'; }
+      c3.stepShown = c3.kmax;
+      syncC3UI(); renderCase3();
+    });
+  });
+  bindPlayback(3, c3, () => c3.kmax, 'c3-play', 'c3-step', 'c3-all', 'c3-reset');
+  bindDrag('c3-canvas', x => {
+    c3.triMode = false;
+    c3.x0 = Math.max(-4.2, Math.min(4.2, Number(x.toFixed(2))));
+    syncC3UI(); renderCase3();
+  });
+
+  // ---- Case 4 Controls ----
+  const syncC4UI = () => {
+    document.getElementById('c4-show-map').checked = c4.showMap;
+    document.getElementById('c4-quad-mode').checked = c4.quadMode;
+    document.getElementById('c4-delta').value = c4.delta;
+    document.getElementById('c4-delta-val').textContent = c4.delta.toFixed(2);
+    document.getElementById('c4-c1').value = c4.c1;
+    document.getElementById('c4-c1-val').textContent = c4.c1.toFixed(2);
+    document.getElementById('c4-c2').value = c4.c2;
+    document.getElementById('c4-c2-val').textContent = c4.c2.toFixed(2);
+    document.getElementById('c4-nrest').value = c4.nRest;
+    document.getElementById('c4-nrest-val').textContent = c4.nRest;
+    document.getElementById('c4-arast').value = c4.aRast;
+    document.getElementById('c4-arast-val').textContent = c4.aRast.toFixed(1);
+  };
+  document.getElementById('c4-show-map').addEventListener('change', e => { c4.showMap = e.target.checked; renderCase4(); });
+  document.getElementById('c4-quad-mode').addEventListener('change', e => { c4.quadMode = e.target.checked; renderCase4(); });
+  document.getElementById('c4-delta').addEventListener('input', e => { c4.delta = Number(e.target.value); syncC4UI(); renderCase4(); });
+  document.getElementById('c4-c1').addEventListener('input', e => { c4.c1 = Number(e.target.value); c4.scatterPts = null; syncC4UI(); renderCase4(); });
+  document.getElementById('c4-c2').addEventListener('input', e => { c4.c2 = Number(e.target.value); c4.scatterPts = null; syncC4UI(); renderCase4(); });
+  document.getElementById('c4-nrest').addEventListener('input', e => {
+    c4.nRest = Number(e.target.value); runRastriginExperiment(); syncC4UI(); renderCase4();
+  });
+  document.getElementById('c4-arast').addEventListener('input', e => {
+    c4.aRast = Number(e.target.value); runRastriginExperiment(); syncC4UI(); renderCase4();
+  });
+  document.getElementById('c4-run-rastrigin').addEventListener('click', () => {
+    runRastriginExperiment(); renderCase4();
+  });
+  document.querySelectorAll('#c4-presets .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      clearActivePresets('c4-presets');
+      btn.classList.add('active');
+      const p = btn.dataset.preset;
+      c4.c1 = 3.20; c4.c2 = -2.00;
+      if (p === 'quad') { c4.cx = 0.0; c4.cy = 0.0; c4.delta = 0.55; c4.quadMode = true; c4.scatterPts = null; }
+      else if (p === 'razor') { c4.cx = -0.14; c4.cy = -0.78; c4.delta = 0.06; c4.quadMode = true; c4.scatterPts = null; }
+      else if (p === 'scatter') {
+        c4.scatterPts = Array.from({ length: 120 }, () => [-4.8 + Math.random() * 9.6, -4.8 + Math.random() * 9.6]);
+      }
+      syncC4UI(); renderCase4();
+    });
+  });
+  bindDrag('c4-basin', (x, y) => {
+    c4.cx = Math.max(-4.6, Math.min(4.6, Number(x.toFixed(2))));
+    c4.cy = Math.max(-4.6, Math.min(4.6, Number(y.toFixed(2))));
+    renderCase4();
+  });
+
+  // ---- Case 5 Controls ----
+  const syncC5UI = () => {
+    document.getElementById('c5-alg-mom').checked = c5.showMom;
+    document.getElementById('c5-alg-newton').checked = c5.showNewton;
+    document.getElementById('c5-eps').value = Math.min(0.15, Math.abs(c5.eps));
+    document.getElementById('c5-eps-val').textContent = c5.eps.toFixed(3);
+    document.getElementById('c5-gamma').value = c5.gamma;
+    document.getElementById('c5-gamma-val').textContent = c5.gamma.toFixed(2);
+    document.getElementById('c5-alpha').value = c5.alpha;
+    document.getElementById('c5-alpha-val').textContent = c5.alpha.toFixed(2);
+    document.getElementById('c5-px0').value = c5.px0;
+    document.getElementById('c5-px0-val').textContent = c5.px0.toFixed(2);
+    document.getElementById('c5-pw').value = c5.pw;
+    document.getElementById('c5-pw-val').textContent = c5.pw.toFixed(2);
+  };
+  document.getElementById('c5-alg-mom').addEventListener('change', e => { c5.showMom = e.target.checked; renderCase5(); });
+  document.getElementById('c5-alg-newton').addEventListener('change', e => { c5.showNewton = e.target.checked; renderCase5(); });
+  document.getElementById('c5-eps').addEventListener('input', e => { c5.eps = Number(e.target.value); syncC5UI(); renderCase5(); });
+  document.getElementById('c5-gamma').addEventListener('input', e => { c5.gamma = Number(e.target.value); syncC5UI(); renderCase5(); });
+  document.getElementById('c5-alpha').addEventListener('input', e => { c5.alpha = Number(e.target.value); syncC5UI(); renderCase5(); });
+  document.getElementById('c5-px0').addEventListener('input', e => { c5.px0 = Number(e.target.value); syncC5UI(); renderCase5(); });
+  document.getElementById('c5-pw').addEventListener('input', e => { c5.pw = Number(e.target.value); syncC5UI(); renderCase5(); });
+
+  document.querySelectorAll('#c5-presets .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopAnim();
+      clearActivePresets('c5-presets');
+      btn.classList.add('active');
+      const p = btn.dataset.preset;
+      c5.y0 = 2.10; c5.gamma = 0.85; c5.alpha = 0.16; c5.pw = 0.56;
+      c5.showMom = false; c5.showNewton = false;
+      if (p === 'default') { c5.eps = 0.003; c5.px0 = -0.35; }
+      else if (p === 'dead') { c5.eps = 0.000; c5.px0 = -0.35; }
+      else if (p === 'newton_saddle') { c5.eps = 0.060; c5.showNewton = true; c5.px0 = -0.35; }
+      else if (p === 'plateau_escape') { c5.eps = 0.008; c5.showMom = true; c5.px0 = 0.55; }
+      c5.stepShown = c5.kmax;
+      syncC5UI(); renderCase5();
+    });
+  });
+  bindPlayback(5, c5, () => c5.kmax, 'c5-play', 'c5-step', 'c5-all', 'c5-reset');
+  bindDrag('c5-saddle', (x, y) => {
+    c5.eps = Math.max(-2.2, Math.min(2.2, Number(x.toFixed(3))));
+    c5.y0 = Math.max(-2.2, Math.min(2.2, Number(y.toFixed(2))));
+    document.getElementById('c5-eps-val').textContent = c5.eps.toFixed(3);
+    renderCase5();
+  });
+  bindDrag('c5-plateau', x => {
+    c5.px0 = Math.max(-3.6, Math.min(3.6, Number(x.toFixed(2))));
+    syncC5UI(); renderCase5();
+  });
+
+  // ---- Case 6 Controls ----
+  const syncC6UI = () => {
+    document.getElementById('c6-show-pso').checked = c6.showPSO;
+    document.getElementById('c6-h').value = c6.h;
+    document.getElementById('c6-h-val').textContent = c6.h.toFixed(3);
+    document.getElementById('c6-sigma').value = c6.sigma;
+    document.getElementById('c6-sigma-val').textContent = c6.sigma.toFixed(2);
+    document.getElementById('c6-x0').value = c6.x0;
+    document.getElementById('c6-x0-val').textContent = c6.x0.toFixed(2);
+    document.getElementById('c6-alpha').value = c6.alpha;
+    document.getElementById('c6-alpha-val').textContent = c6.alpha.toFixed(2);
+    document.querySelectorAll('input[name="c6-disc-alg"]').forEach(r => { r.checked = (r.value === c6.discAlg); });
+  };
+  document.getElementById('c6-show-pso').addEventListener('change', e => { c6.showPSO = e.target.checked; renderCase6(); });
+  document.getElementById('c6-h').addEventListener('input', e => { clearActivePresets('c6-presets'); c6.h = Number(e.target.value); syncC6UI(); renderCase6(); });
+  document.getElementById('c6-sigma').addEventListener('input', e => { clearActivePresets('c6-presets'); c6.sigma = Number(e.target.value); syncC6UI(); renderCase6(); });
+  document.getElementById('c6-x0').addEventListener('input', e => { c6.x0 = Number(e.target.value); syncC6UI(); renderCase6(); });
+  document.getElementById('c6-alpha').addEventListener('input', e => { c6.alpha = Number(e.target.value); syncC6UI(); renderCase6(); });
+  document.querySelectorAll('input[name="c6-disc-alg"]').forEach(r => {
+    r.addEventListener('change', e => { c6.discAlg = e.target.value; renderCase6(); });
+  });
+
+  document.querySelectorAll('#c6-presets .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopAnim();
+      clearActivePresets('c6-presets');
+      btn.classList.add('active');
+      const p = btn.dataset.preset;
+      c6.x0 = -2.35; c6.alpha = 0.04; c6.showPSO = false;
+      if (p === 'micro_trap') { c6.h = 0.005; c6.sigma = 0.11; c6.discAlg = 'grad'; }
+      else if (p === 'macro_h') { c6.h = 0.285; c6.sigma = 0.11; c6.alpha = 0.09; c6.discAlg = 'hill'; }
+      else if (p === 'clean') { c6.h = 0.010; c6.sigma = 0.00; c6.alpha = 0.09; }
+      else if (p === 'pso_win') { c6.h = 0.005; c6.sigma = 0.11; c6.showPSO = true; c6.discAlg = 'meta'; }
+      c6.stepShown = c6.kmax;
+      syncC6UI(); renderCase6();
+    });
+  });
+  bindPlayback(6, c6, () => c6.kmax, 'c6-play', 'c6-step', 'c6-all', 'c6-reset');
+  bindDrag('c6-noisy', x => {
+    c6.x0 = Math.max(-2.8, Math.min(2.8, Number(x.toFixed(2))));
+    syncC6UI(); renderCase6();
+  });
+  bindDrag('c6-discrete', x => {
+    c6.discStart = Math.max(1, Math.min(12, Math.round(x)));
+    renderCase6();
+  });
+
+  /* ==================== Keyboard Shortcuts ==================== */
+  window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.key >= '1' && e.key <= '6') {
+      activateCase(Number(e.key));
+    } else if (e.code === 'Space') {
+      const btn = document.getElementById(`c${activeCase}-play`);
+      if (btn) { e.preventDefault(); btn.click(); }
+    } else if (e.code === 'ArrowRight') {
+      const btn = document.getElementById(`c${activeCase}-step`);
+      if (btn) { e.preventDefault(); btn.click(); }
+    } else if (e.key === 'r' || e.key === 'R') {
+      const btn = document.getElementById(`c${activeCase}-reset`);
+      if (btn) { e.preventDefault(); btn.click(); }
+    }
+  });
+
+  window.addEventListener('resize', () => renderActiveCase());
+
+  // Initial compute & draw (supports ?case=1..6 or #case=1..6 deep-linking from Beamer slides)
+  runRastriginExperiment();
+  const urlMatch = (window.location.search + window.location.hash).match(/case=([1-6])/);
+  if (urlMatch) {
+    activateCase(Number(urlMatch[1]));
+  } else {
+    renderActiveCase();
+  }
+})();
+</script>
+</body>
+</html>
