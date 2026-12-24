@@ -119,7 +119,7 @@
         <tr>
           <td><a href="teaching/fluid-biomimetics/student_airfoil_opt.jl" download><strong>student_airfoil_opt.jl</strong></a></td>
           <td>第 3 讲：仿生与代理优化</td>
-          <td>课堂一键多算法擂台（纯标准库免额外装包）：在 4 参数空间 <code>[m, p, t, α]</code> 与硬上限 50 次 WaterLily 评估预算下，同台比拼 <code>Random</code>、有限差分梯度 (<code>FD-GD</code>)、蚁群 (<code>ACO-R</code>)、粒子群 (<code>PSO</code>)、遗传算法 (<code>GA</code>) 与高斯过程贝叶斯代理 (<code>GP-BO</code>)，自动完成 <code>L=32</code> 复核并输出三合一对比图。</td>
+          <td>课堂一键多算法擂台（纯标准库免额外装包）：在 4 参数空间 <code>[m, p, t, α]</code>、标准网格 <code>L=32</code> 与 100 次 WaterLily 评估预算下，实时动态展示 <code>Random</code>、有限差分梯度 (<code>FD-GD</code>)、蚁群 (<code>ACO-R</code>)、粒子群 (<code>PSO</code>)、遗传算法 (<code>GA</code>) 与高斯过程贝叶斯代理 (<code>GP-BO</code>) 的收敛曲线攀升与翼型变形。</td>
         </tr>
         <tr>
           <td><a href="teaching/fluid-biomimetics/optimize_lab.jl" download><strong>optimize_lab.jl</strong></a></td>
@@ -286,28 +286,28 @@ sweep_fish([0.5, 1.0, 1.5, 2.0])</pre>
 
     <h4 id="opt4param" style="margin-top:26px;font-size:16px;font-weight:700;color:var(--accent-crimson,#9E1B1E);">第 3 讲 / 仿生与代理优化课堂实验：4 参数翼型形状 + 攻角多算法一键 PK</h4>
     <p style="margin-top:6px;">
-      在同时放开翼型几何与来流攻角的四维连续空间 <code>x = [m, p, t, α]</code>（<code>m ∈ [0, 0.15]</code>，<code>p ∈ [0.15, 0.80]</code>，<code>t ∈ [0.08, 0.22]</code>，<code>α ∈ [2°, 20°]</code>）中，限定每种算法<strong>最多只能调用 50 次</strong>快速网格（<code>L=24</code>）WaterLily 评估，随后统一用标准网格（<code>L=32</code>）复核排名并自动保存三合一对比汇总图 <code>class_4param_pk.png</code>。将 <code>student_airfoil_opt.jl</code> 与 <code>FoilLab.jl</code> 放同一英文目录，启动 <code>julia -t auto</code> 后运行：
+      在同时放开翼型几何与来流攻角的四维连续空间 <code>x = [m, p, t, α]</code>（<code>m ∈ [0, 0.15]</code>，<code>p ∈ [0.15, 0.80]</code>，<code>t ∈ [0.08, 0.22]</code>，<code>α ∈ [2°, 20°]</code>）中，全程直接采用标准网格分辨率（<code>L=32</code>），限定每种算法<strong>最多调用 100 次</strong> WaterLily 流场评估，边算边实时显示收敛曲线攀升与翼型/攻角动态变形，结束后自动保存双栏对比汇总图 <code>class_4param_pk.png</code>。将 <code>student_airfoil_opt.jl</code> 与 <code>FoilLab.jl</code> 放同一英文目录，启动 <code>julia -t auto</code> 后运行：
     </p>
     <div class="code-box">
       <button class="copy-btn" onclick="copyCode(this)">复制</button>
 <pre>include("student_airfoil_opt.jl")
 
-# 1. 一键运行 6 类算法 50 次 CFD 预算擂台赛（默认实时动态显示“优化曲线逐步攀升 + 翼型与攻角平滑变形”！）
+# 1. 一键运行 6 类算法各 100 次 L=32 CFD 评估（默认实时动态显示“优化曲线攀升 + 翼型与攻角平滑变形”！）
 #    同台对比：Random | FD-GD (有限差分梯度) | ACO-R (蚁群) | PSO (粒子群) | GA (遗传) | GP-BO (贝叶斯代理)
-run_classroom_pk(budget=50, seed=2026)
+run_classroom_pk(budget=100, seed=2026)
 
 # 2. 可选：单独慢速放大观察某一种算法的实时翼型演化（可选 :random, :fd, :aco, :pso, :ga, :bo）
-watch_single_algo(:pso; budget=50, seed=2026, frame_pause=0.12)</pre>
+watch_single_algo(:pso; budget=100, seed=2026, frame_pause=0.10)</pre>
     </div>
     <p style="margin-top:8px;font-size:13.5px;color:var(--ink-muted);">
-      <strong>可视化模式与终端启动：</strong>默认 <code>viz=:live</code> 边算边刷新双栏动态画面，结束后自动切换至终局三合一对比图（含总冠军 <code>L=32</code> 涡量场）；如需录制演化动图可加 <code>viz=:gif</code>（生成 <code>class_4param_live.gif</code>），全速静默计算可加 <code>viz=:none</code>；也可在终端直接运行 <code>julia -t auto student_airfoil_opt.jl</code>。
+      <strong>可视化模式与终端启动：</strong>默认 <code>viz=:live</code> 边算边刷新双栏动态画面；如需录制演化动图可加 <code>viz=:gif</code>（生成 <code>class_4param_live.gif</code>），全速静默计算可加 <code>viz=:none</code>；也可在终端直接运行 <code>julia -t auto student_airfoil_opt.jl</code>。
     </p>
     <table class="course-table" style="margin-top:10px;">
       <thead>
         <tr>
           <th style="width:24%">参赛算法类别</th>
           <th style="width:24%">核心寻优机制</th>
-          <th>50 次紧预算 CFD 课堂观察要点</th>
+          <th>100 次 L=32 CFD 预算课堂观察要点</th>
         </tr>
       </thead>
       <tbody>
@@ -319,12 +319,12 @@ watch_single_algo(:pso; budget=50, seed=2026, frame_pause=0.12)</pre>
         <tr>
           <td><code>ACO-R / PSO / GA</code>（仿生群体）</td>
           <td>归档高斯采样 / 双记忆牵引 / 交叉变异</td>
-          <td>无需梯度即可跨越失速陷阱，自发向<strong>中等攻角（<code>α ≈ 8.5°–10°</code>）+ 中后弯薄翼</strong>高升阻比甜点区富集。</td>
+          <td>无需梯度即可跨越失速陷阱，自发向<strong>中等攻角（<code>α ≈ 8°–10°</code>）+ 中后弯薄翼</strong>高升阻比甜点区富集。</td>
         </tr>
         <tr>
           <td><code>GP-BO</code>（高斯过程贝叶斯代理）</td>
-          <td>Matérn 5/2 核预测均值 <code>μ</code> + 盲区 <code>σ</code> + <code>EI</code> 采集</td>
-          <td>每算一点全局更新毫秒级概率替身，在昂贵小预算（30&ndash;50 次 CFD）下样本效率尤为突出（<code>L=32</code> 复核可达 <code>Cl/Cd &gt; 5.0</code>）。</td>
+          <td>16 点 LHS 铺网 + Matérn 5/2 核 + <code>EI</code> 采集</td>
+          <td>每轮在代理面上秒算 2400 个候选点的期望提升并挑 4 个最优测点送入 CFD，样本效率与终局升阻比尤为突出。</td>
         </tr>
       </tbody>
     </table>
