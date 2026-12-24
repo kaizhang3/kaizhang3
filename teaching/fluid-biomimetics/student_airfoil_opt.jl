@@ -11,11 +11,12 @@
 # 优化目标：在 Re = 1000 黏性不可压流中，寻找时间平均升阻比 Cl/Cd 最大的方案
 # 硬性算力预算：每种优化算法最多只允许调用 BUDGET = 50 次 WaterLily CFD 仿真！
 #
-# 一键运行方式（终端）：
+# 一键运行方式（终端或 VS Code REPL，默认开启实时动态曲线与翼型演化画面 viz=:live）：
 #   JULIA_NUM_THREADS=auto julia student_airfoil_opt.jl
 # 或在 Julia REPL 中：
 #   include("student_airfoil_opt.jl")
-#   run_classroom_pk(budget=50, seed=2026)   # 试试把 seed 改成你的学号后四位！
+#   run_classroom_pk(budget=50, seed=2026)              # 实时观看 6 类算法收敛曲线攀升与翼型变形！
+#   run_classroom_pk(budget=50, seed=2026, viz=:gif)    # 同时录制动态演化动图 class_4param_live.gif
 # ==============================================================================
 
 using Random, Statistics, LinearAlgebra, Printf, Plots
@@ -46,17 +47,21 @@ function cfd_score_norm(u::AbstractVector; L::Int=24, t_end::Real=6.0, t_avg::Re
                             L=L, t_end=t_end, t_avg=t_avg, bounds=SHAPE_BOUNDS)
 end
 
-# 严格预算锁追踪器：记录每次 CFD 评估并禁止任何算法超支
+# 严格预算锁追踪器：记录每次 CFD 评估、历史里程碑翼型与实时绘图回调
 mutable struct BudgetTracker
     max_eval::Int
     n_eval::Int
     best_val::Float64
     best_u::Vector{Float64}
     hist_best::Vector{Float64}
+    hist_trial::Vector{Float64}
+    milestones::Vector{Vector{Float64}}   # 记录历次刷新纪录时的归一化参数 u，用于绘制翼型演化残影
+    on_step::Union{Nothing,Function}      # 实时刷新画面回调 on_step(tr)
 end
-BudgetTracker(max_eval::Int) = BudgetTracker(max_eval, 0, -Inf, fill(0.5, 4), Float64[])
+BudgetTracker(max_eval::Int; on_step=nothing) =
+    BudgetTracker(max_eval, 0, -Inf, fill(0.5, 4), Float64[], Float64[], Vector{Float64}[], on_step)
 
-# 批量并行评估候选解（随机数在外部顺序生成，确保多线程加速与单线程结果 100% 一致）
+# 批量并行评估候选解（随机数在外部顺序生成，确保多线程加速与单线程结果 100% 一致，并触发实时动态刷新）
 function eval_batch!(tr::BudgetTracker, cands::Vector{Vector{Float64}})
     rem = tr.max_eval - tr.n_eval
     rem <= 0 && return Float64[]
@@ -66,13 +71,24 @@ function eval_batch!(tr::BudgetTracker, cands::Vector{Vector{Float64}})
     Threads.@threads for i in 1:k
         vals[i] = cfd_score_norm(sub[i])
     end
+    shown_in_batch = false
     for i in 1:k
         tr.n_eval += 1
-        if vals[i] > tr.best_val
+        push!(tr.hist_trial, vals[i])
+        improved = vals[i] > tr.best_val
+        if improved
             tr.best_val = vals[i]
             tr.best_u = copy(sub[i])
+            push!(tr.milestones, copy(sub[i]))
         end
         push!(tr.hist_best, tr.best_val)
+        # 每当发现更优翼型（外形变形 + 曲线跃升）或当前批次结束（曲线向前推进）时实时刷新画面
+        if !isnothing(tr.on_step) && (improved || i == k)
+            if !(shown_in_batch && !improved && i < k)
+                tr.on_step(tr)
+                shown_in_batch = true
+            end
+        end
     end
     return vals
 end
@@ -80,23 +96,29 @@ end
 function pad_history!(tr::BudgetTracker)
     while length(tr.hist_best) < tr.max_eval
         push!(tr.hist_best, tr.best_val)
+        push!(tr.hist_trial, tr.best_val)
     end
+    !isnothing(tr.on_step) && tr.on_step(tr)
     return tr
 end
 
 # ---------- 算法 1：纯随机搜索（4D 空间盲目撒点基线） ----------
-function opt_random(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED)
+function opt_random(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, on_step=nothing)
     rng = MersenneTwister(seed + 101)
-    tr = BudgetTracker(budget)
+    tr = BudgetTracker(budget; on_step=on_step)
     cands = [rand(rng, 4) for _ in 1:budget]
-    eval_batch!(tr, cands)
+    # 分小批并行评估以便实时观察曲线逐步推进（预生成随机数序列完全不变）
+    chunk = 5
+    for s in 1:chunk:budget
+        eval_batch!(tr, cands[s:min(s + chunk - 1, budget)])
+    end
     return pad_history!(tr)
 end
 
 # ---------- 算法 2：传统有限差分梯度上升（4D 每步差分需 1+4=5 次 CFD！） ----------
-function opt_fd_gradient(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, h::Float64=0.012, lr::Float64=0.20)
+function opt_fd_gradient(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, h::Float64=0.012, lr::Float64=0.20, on_step=nothing)
     rng = MersenneTwister(seed + 202)
-    tr = BudgetTracker(budget)
+    tr = BudgetTracker(budget; on_step=on_step)
     # 从中等偏大攻角随机初值起步（模拟人工经验初猜，极易遇上失速分离区非定常毛刺）
     u = [0.05 + 0.35 * rand(rng), 0.25 + 0.50 * rand(rng), 0.25 + 0.55 * rand(rng), 0.55 + 0.35 * rand(rng)]
     f0 = eval_batch!(tr, [u])[1]
@@ -132,11 +154,14 @@ function opt_fd_gradient(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, h
 end
 
 # ---------- 算法 3：连续域蚁群算法 ACO_R（精英解归档信息素 + 自适应高斯核采样） ----------
-function opt_aco_r(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, k_archive::Int=10, n_ants::Int=8, q::Float64=0.35, xi::Float64=0.85)
+function opt_aco_r(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, k_archive::Int=10, n_ants::Int=8, q::Float64=0.35, xi::Float64=0.85, on_step=nothing)
     rng = MersenneTwister(seed + 303)
-    tr = BudgetTracker(budget)
+    tr = BudgetTracker(budget; on_step=on_step)
     init_cands = [rand(rng, 4) for _ in 1:k_archive]
-    init_vals = eval_batch!(tr, init_cands)
+    init_vals = Float64[]
+    for s in 1:5:k_archive
+        append!(init_vals, eval_batch!(tr, init_cands[s:min(s + 4, k_archive)]))
+    end
 
     archive_u = [copy(init_cands[i]) for i in 1:length(init_vals)]
     archive_v = copy(init_vals)
@@ -175,9 +200,9 @@ function opt_aco_r(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, k_archi
 end
 
 # ---------- 算法 4：粒子群优化 PSO（个体最优 + 全局最优双记忆协同） ----------
-function opt_pso(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, n_p::Int=8, c1::Float64=1.55, c2::Float64=1.65)
+function opt_pso(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, n_p::Int=8, c1::Float64=1.55, c2::Float64=1.65, on_step=nothing)
     rng = MersenneTwister(seed + 404)
-    tr = BudgetTracker(budget)
+    tr = BudgetTracker(budget; on_step=on_step)
     X = [rand(rng, 4) for _ in 1:n_p]
     V = [(rand(rng, 4) .- 0.5) .* 0.28 for _ in 1:n_p]
     Pv = eval_batch!(tr, X)
@@ -213,9 +238,9 @@ function opt_pso(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, n_p::Int=
 end
 
 # ---------- 算法 5：实数编码遗传算法 GA（锦标赛选择 + BLX 交叉 + 高斯变异 + 精英保留） ----------
-function opt_ga(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, n_pop::Int=8, pm::Float64=0.28, sigma::Float64=0.12)
+function opt_ga(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, n_pop::Int=8, pm::Float64=0.28, sigma::Float64=0.12, on_step=nothing)
     rng = MersenneTwister(seed + 505)
-    tr = BudgetTracker(budget)
+    tr = BudgetTracker(budget; on_step=on_step)
     pop = [rand(rng, 4) for _ in 1:n_pop]
     fit = eval_batch!(tr, pop)
 
@@ -280,14 +305,17 @@ function _lhs_design(rng::AbstractRNG, n_pts::Int, dim::Int=4)
     return pts
 end
 
-function opt_gp_bo(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, n_init::Int=12, batch_size::Int=4)
+function opt_gp_bo(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, n_init::Int=12, batch_size::Int=4, on_step=nothing)
     rng = MersenneTwister(seed + 606)
-    tr = BudgetTracker(budget)
+    tr = BudgetTracker(budget; on_step=on_step)
     n0 = min(n_init, budget)
 
-    # 第 1 步：用拉丁超立方采样（LHS）铺设少量初始 CFD 样本库
+    # 第 1 步：用拉丁超立方采样（LHS）铺设少量初始 CFD 样本库（分 4 个一批评估以便实时展示铺网过程）
     X_obs = _lhs_design(rng, n0, 4)
-    Y_obs = copy(eval_batch!(tr, X_obs))
+    Y_obs = Float64[]
+    for s in 1:4:n0
+        append!(Y_obs, eval_batch!(tr, X_obs[s:min(s + 3, n0)]))
+    end
 
     # 第 2 步：代理建模 -> 毫秒级扫数千候选点的期望提升 EI -> 批量调用真实 CFD 更新代理
     ell_grid = (0.18, 0.28, 0.42, 0.62)
@@ -383,7 +411,7 @@ function opt_gp_bo(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, n_init:
     return pad_history!(tr)
 end
 
-# 生成带攻角旋转姿态的二维翼型轮廓坐标（用于多算法最优外形与攻角叠画对比）
+# 生成带攻角旋转姿态的二维翼型轮廓坐标与中弧线（用于实时变形动画与多算法叠画对比）
 function tilted_foil_xy(m::Real, p::Real, t::Real, α_deg::Real; y_offset::Real=0.0)
     foil = NACA4(Float64(m), Float64(p), Float64(t))
     pts, _ = FoilLab.build_polygon(foil, 1.0; pivot=0.25)
@@ -402,23 +430,159 @@ function tilted_foil_xy(m::Real, p::Real, t::Real, α_deg::Real; y_offset::Real=
     return xs, ys
 end
 
+function tilted_camber_xy(m::Real, p::Real, t::Real, α_deg::Real; y_offset::Real=0.0, n_pts::Int=35)
+    foil = NACA4(Float64(m), Float64(p), Float64(t))
+    α = deg2rad(Float64(α_deg))
+    c, s = cos(α), sin(α)
+    xs = Vector{Float64}(undef, n_pts)
+    ys = Vector{Float64}(undef, n_pts)
+    for (k, sc) in enumerate(range(0.0, 1.0, length=n_pts))
+        yc, _, _ = FoilLab.profile_eval(foil, Float64(sc))
+        px = Float64(sc) - 0.25
+        xs[k] = 0.25 + c * px + s * yc
+        ys[k] = y_offset - s * px + c * yc
+    end
+    return xs, ys
+end
+
+# 跨终端/VS Code 实时刷新图窗辅助函数
+function _flush_live_plot(plt, pause_s::Real)
+    if isinteractive()
+        display(plt)
+    else
+        gui(plt)
+    end
+    pause_s > 0 && sleep(pause_s)
+end
+
+# 构建实时双栏动态监控面板：左栏曲线逐点攀升，右栏翼型弯度/厚度/攻角实时演化
+function make_live_dashboard(algos_meta, finished_trackers::Dict{String,BudgetTracker},
+                             cur_code::String, cur_col, cur_ls, cur_tr::BudgetTracker,
+                             budget::Int, seed::Int, ref_0012_ld::Float64, ref_6408_ld::Float64)
+    n_cur = length(cur_tr.hist_best)
+    ymax_plot = max(5.25, (isfinite(cur_tr.best_val) ? cur_tr.best_val + 0.25 : 5.25))
+
+    # (a) 左栏：固定坐标轴范围，已完成算法曲线 + 当前算法实时试探散点与攀升阶梯线
+    p_left = plot(; xlabel="WaterLily CFD Evaluations (Budget = $budget)",
+                  ylabel="Coarse-Grid Cl / Cd (L=24)",
+                  title="(a) Live Optimization Curve  [$cur_code: Eval $n_cur / $budget]",
+                  xlims=(0, budget + 1), ylims=(1.65, ymax_plot),
+                  titlefontsize=10, guidefontsize=9, legend=:bottomright,
+                  framestyle=:box, gridalpha=0.25)
+
+    hline!(p_left, [ref_6408_ld]; color=:black, ls=:dashdot, lw=1.1, label="Manual NACA6408 @ 15 deg")
+    hline!(p_left, [ref_0012_ld]; color=:gray70, ls=:dot, lw=1.0, label="Baseline NACA0012 @ 15 deg")
+
+    for (acode, col, ls_style) in algos_meta
+        if haskey(finished_trackers, acode)
+            htr = finished_trackers[acode]
+            plot!(p_left, 1:length(htr.hist_best), htr.hist_best;
+                  color=col, ls=ls_style, lw=1.8, alpha=0.78,
+                  label="$acode ($(round(htr.best_val, digits=2)))")
+        end
+    end
+
+    if n_cur >= 1
+        # 画出当前算法每一次真实 CFD 试探散点（直观看到随机撒网、差分微扰、群体聚拢或代理跳点）
+        n_tr = length(cur_tr.hist_trial)
+        if n_tr >= 1
+            y_dots = clamp.(cur_tr.hist_trial, 1.70, ymax_plot - 0.04)
+            scatter!(p_left, 1:n_tr, y_dots;
+                     color=cur_col, markeralpha=0.34, markerstrokewidth=0,
+                     markersize=3.4, label="")
+        end
+        # 当前算法逐步攀升的最优曲线 + 前端高亮圆点
+        plot!(p_left, 1:n_cur, clamp.(cur_tr.hist_best, 1.70, ymax_plot);
+              color=cur_col, ls=cur_ls, lw=2.8,
+              label=">> $cur_code ($(round(cur_tr.best_val, digits=2)))")
+        scatter!(p_left, [n_cur], [clamp(cur_tr.best_val, 1.70, ymax_plot)];
+                 color=cur_col, markersize=6.0, markerstrokecolor=:white,
+                 markerstrokewidth=1.0, label="")
+    end
+
+    # (b) 右栏：1:1 真实比例风洞视窗，实时展示翼型弯度/厚度/攻角演化与历史残影
+    p_right = plot(; xlabel="Chordwise x / c  (Freestream U ->)",
+                   ylabel="Vertical y / c",
+                   title="(b) Live Airfoil Shape & AoA Morphing",
+                   xlims=(-0.24, 1.20), ylims=(-0.48, 0.48),
+                   aspect_ratio=:equal, titlefontsize=10, guidefontsize=9,
+                   framestyle=:box, gridalpha=0.18, legend=false)
+
+    # 来流风向指示箭头与水平弦向基准线
+    plot!(p_right, [-0.22, 1.16], [0.0, 0.0]; color=:gray85, ls=:dot, lw=0.9)
+    for y_arr in (-0.18, 0.0, 0.18)
+        plot!(p_right, [-0.20, -0.08], [y_arr, y_arr]; arrow=true, color=:steelblue, lw=1.3, alpha=0.65)
+    end
+    annotate!(p_right, -0.14, 0.25, text("U ->", 8, :steelblue, :center))
+
+    # 灰色虚线背景参照：初始对称翼 NACA 0012 @ 15° 大攻角失速姿态
+    bx, by = tilted_foil_xy(0.00, 0.40, 0.12, 15.0)
+    plot!(p_right, bx, by; color=:gray65, ls=:dash, lw=1.25)
+
+    if n_cur >= 1 && isfinite(cur_tr.best_val)
+        # 叠画最近 3 次刷新纪录时的历史翼型残影（清晰呈现弯度拱起、变薄与攻角下调轨迹）
+        n_ms = length(cur_tr.milestones)
+        if n_ms >= 2
+            ghost_indices = max(1, n_ms - 3):(n_ms - 1)
+            for (g_ord, g_idx) in enumerate(ghost_indices)
+                gx_p = to_phys(cur_tr.milestones[g_idx])
+                gxs, gys = tilted_foil_xy(gx_p[1], gx_p[2], gx_p[3], gx_p[4])
+                a_line = 0.16 + 0.10 * g_ord
+                plot!(p_right, Shape(gxs, gys);
+                      fillcolor=cur_col, fillalpha=0.04 * g_ord,
+                      linecolor=cur_col, linealpha=a_line, ls=:dot, lw=1.1)
+            end
+        end
+
+        # 当前最优翼型实体 + 内部中弧线（弯度脊线）+ 1/4 弦长转轴锚点
+        xp = to_phys(cur_tr.best_u)
+        fxs, fys = tilted_foil_xy(xp[1], xp[2], xp[3], xp[4])
+        cxs, cys = tilted_camber_xy(xp[1], xp[2], xp[3], xp[4])
+        plot!(p_right, Shape(fxs, fys); fillcolor=cur_col, fillalpha=0.34, linecolor=cur_col, lw=2.5)
+        plot!(p_right, cxs, cys; color=cur_col, ls=:dash, lw=1.3, alpha=0.85)
+        scatter!(p_right, [0.25], [0.0]; color=:black, markersize=3.5)
+
+        # 上下安全留白区实时参数仪表盘（严格避开翼型几何包络 [-0.27, +0.26]）
+        hud_top = @sprintf("[%s]  Eval %2d / %d   |   Best Cl/Cd = %.3f",
+                           cur_code, n_cur, budget, cur_tr.best_val)
+        hud_b1  = @sprintf("Camber m = %.3f (%.1f%%)    Peak pos p = %.2f    Thick t = %.3f (%.1f%%)",
+                           xp[1], 100 * xp[1], xp[2], xp[3], 100 * xp[3])
+        hud_b2  = @sprintf("AoA = %5.2f deg    (gray dashed: baseline NACA0012 @ 15.0 deg)", xp[4])
+        annotate!(p_right, 0.48,  0.40, text(hud_top, 8, cur_col, :center))
+        annotate!(p_right, 0.48, -0.34, text(hud_b1,  7, :black,  :center))
+        annotate!(p_right, 0.48, -0.42, text(hud_b2,  7, :gray40, :center))
+    end
+
+    return plot(p_left, p_right; layout=@layout([a{0.52w} b{0.48w}]), size=(1060, 440), margin=3.5Plots.mm)
+end
+
 # ==================== 课堂一键擂台主入口 ====================
-function run_classroom_pk(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, L_verify::Int=32)
+"""
+    run_classroom_pk(; budget=50, seed=2026, L_verify=32, viz=:live, frame_pause=0.05)
+
+一键运行 6 类优化算法同预算擂台赛：
+- `viz = :live`（默认）：实时动态显示优化收敛曲线逐步攀升 + 翼型几何/攻角平滑变形演化
+- `viz = :gif` ：除保存终局三合一对比图外，同步导出动态演化过程动图 `class_4param_live.gif`
+- `viz = :none`：关闭实时刷新，全速静默计算并仅保存终局对比图 `class_4param_pk.png`
+"""
+function run_classroom_pk(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED,
+                          L_verify::Int=32, viz::Symbol=:live, frame_pause::Real=0.05)
     t0 = time()
     println("==========================================================================")
     println("《仿生与优化算法》课堂实验：4 参数翼型 + 攻角联合寻优 (WaterLily CFD)")
     println("设计空间：m ∈ [0, 0.15], p ∈ [0.15, 0.80], t ∈ [0.08, 0.22], α ∈ [2°, 20°]")
-    println("工况与预算：Re = 1000 | 每种算法最多 $budget 次 CFD 评估 | 随机种子 = $seed | 线程数 = $(Threads.nthreads())")
+    println("工况与预算：Re = 1000 | 每种算法最多 $budget 次 CFD 评估 | 随机种子 = $seed | 实时可视化 = $viz")
     println("==========================================================================\n")
 
     algos = [
-        ("Random", "纯随机搜索  ", :gray55,     :dot,   () -> opt_random(budget=budget, seed=seed)),
-        ("FD-GD",  "有限差分梯度", :royalblue,  :dash,  () -> opt_fd_gradient(budget=budget, seed=seed)),
-        ("ACO-R",  "连续域蚁群  ", :darkorange, :solid, () -> opt_aco_r(budget=budget, seed=seed)),
-        ("PSO",    "粒子群优化  ", :firebrick,  :solid, () -> opt_pso(budget=budget, seed=seed)),
-        ("GA",     "实数遗传算法", :seagreen,   :solid, () -> opt_ga(budget=budget, seed=seed)),
-        ("GP-BO",  "贝叶斯代理  ", :purple4,    :solid, () -> opt_gp_bo(budget=budget, seed=seed)),
+        ("Random", "纯随机搜索  ", :gray55,     :dot,   cb -> opt_random(budget=budget, seed=seed, on_step=cb)),
+        ("FD-GD",  "有限差分梯度", :royalblue,  :dash,  cb -> opt_fd_gradient(budget=budget, seed=seed, on_step=cb)),
+        ("ACO-R",  "连续域蚁群  ", :darkorange, :solid, cb -> opt_aco_r(budget=budget, seed=seed, on_step=cb)),
+        ("PSO",    "粒子群优化  ", :firebrick,  :solid, cb -> opt_pso(budget=budget, seed=seed, on_step=cb)),
+        ("GA",     "实数遗传算法", :seagreen,   :solid, cb -> opt_ga(budget=budget, seed=seed, on_step=cb)),
+        ("GP-BO",  "贝叶斯代理  ", :purple4,    :solid, cb -> opt_gp_bo(budget=budget, seed=seed, on_step=cb)),
     ]
+    algos_meta = [(a[1], a[3], a[4]) for a in algos]
 
     # 先测第 1 讲固定 15° 攻角基线（NACA 0012 与人工调参 NACA 6408）作参照
     ref_0012 = run_sim(NACA4(0.00, 0.40, 0.12); motion=StaticMotion(15.0), Re=1000.0, L=L_verify, t_end=24.0, t_avg=12.0, viz=:none, verbose=false)
@@ -429,15 +593,36 @@ function run_classroom_pk(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, 
     trackers = Dict{String,BudgetTracker}()
     best_phys = Dict{String,Vector{Float64}}()
     hires_res = Dict{String,SimResult}()
+    anim = (viz == :gif) ? Animation() : nothing
 
-    for (code, cname, _, _, runner) in algos
+    for (code, cname, col, ls_style, runner) in algos
         ta = time()
-        tr = runner()
+        step_cb = if viz == :none
+            nothing
+        else
+            tr_now -> begin
+                plt_live = make_live_dashboard(algos_meta, trackers, code, col, ls_style, tr_now,
+                                               budget, seed, ref_0012.LD, ref_6408.LD)
+                if viz == :live
+                    _flush_live_plot(plt_live, frame_pause)
+                elseif viz == :gif
+                    frame(anim, plt_live)
+                end
+            end
+        end
+
+        tr = runner(step_cb)
         trackers[code] = tr
         xp = to_phys(tr.best_u)
         best_phys[code] = xp
         @printf("  %-6s (%s) 搜索完成 (%2d 次评估, %4.1fs) -> 快速网格 Cl/Cd = %.3f | [m=%.3f, p=%.2f, t=%.3f, α=%5.2f°]\n",
                 code, cname, tr.n_eval, time() - ta, tr.best_val, xp[1], xp[2], xp[3], xp[4])
+    end
+
+    if viz == :gif && !isnothing(anim)
+        gif_path = joinpath(@__DIR__, "class_4param_live.gif")
+        gif(anim, gif_path; fps=8, show_msg=false)
+        println("\n  已保存实时寻优演化动图：$gif_path")
     end
 
     println("\n>>> 正在使用标准分辨率 (L=$L_verify, t*=24, 统计后半段时均) 统一复核 $(length(algos)) 种算法最优方案 ...")
@@ -523,9 +708,36 @@ function run_classroom_pk(; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, 
     fig_all = plot(p_conv, p_foils, p_vort; layout=l_grid, size=(1060, 760), margin=3.5Plots.mm)
     out_png = joinpath(@__DIR__, "class_4param_pk.png")
     savefig(fig_all, out_png)
+    viz == :live && _flush_live_plot(fig_all, 0.0)
 
-    @printf("\n总耗时 %.1f 秒！三合一对比汇总图已自动保存至：%s\n", time() - t0, out_png)
+    @printf("\n总耗时 %.1f 秒！终局三合一对比汇总图已自动保存至：%s\n", time() - t0, out_png)
     return (ranking=ranking, hires=hires_res, best_phys=best_phys, figure=out_png)
+end
+
+# 单独慢速放大观看某一种算法的逐代寻优与翼型演化（课堂单算法特写演示推荐！）
+# 用法示例：watch_single_algo(:pso; budget=50, seed=2026)  （可选 :random, :fd, :aco, :pso, :ga, :bo）
+function watch_single_algo(which::Symbol=:pso; budget::Int=DEFAULT_BUDGET, seed::Int=DEFAULT_SEED, frame_pause::Real=0.12)
+    table = Dict(
+        :random => ("Random", :gray55,     :dot,   cb -> opt_random(budget=budget, seed=seed, on_step=cb)),
+        :fd     => ("FD-GD",  :royalblue,  :dash,  cb -> opt_fd_gradient(budget=budget, seed=seed, on_step=cb)),
+        :aco    => ("ACO-R",  :darkorange, :solid, cb -> opt_aco_r(budget=budget, seed=seed, on_step=cb)),
+        :pso    => ("PSO",    :firebrick,  :solid, cb -> opt_pso(budget=budget, seed=seed, on_step=cb)),
+        :ga     => ("GA",     :seagreen,   :solid, cb -> opt_ga(budget=budget, seed=seed, on_step=cb)),
+        :bo     => ("GP-BO",  :purple4,    :solid, cb -> opt_gp_bo(budget=budget, seed=seed, on_step=cb)),
+    )
+    haskey(table, which) || error("未知算法代号 $(which)，请从 :random, :fd, :aco, :pso, :ga, :bo 中选择。")
+    code, col, ls_style, runner = table[which]
+    empty_done = Dict{String,BudgetTracker}()
+    meta = [(code, col, ls_style)]
+    cb = tr_now -> begin
+        plt_live = make_live_dashboard(meta, empty_done, code, col, ls_style, tr_now, budget, seed, 2.518, 3.931)
+        _flush_live_plot(plt_live, frame_pause)
+    end
+    tr = runner(cb)
+    xp = to_phys(tr.best_u)
+    @printf("[%s] 实时寻优结束 -> 快速网格最优 Cl/Cd = %.3f | [m=%.3f, p=%.2f, t=%.3f, α=%.2f°]\n",
+            code, tr.best_val, xp[1], xp[2], xp[3], xp[4])
+    return tr
 end
 
 # 【课后拓展挑战】：将目标函数切换为第 2 讲扑翼推力或推进效率最大化！
