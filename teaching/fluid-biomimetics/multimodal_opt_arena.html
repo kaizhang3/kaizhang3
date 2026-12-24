@@ -128,12 +128,25 @@
     font-weight: 600;
     box-shadow: 0 1px 2px rgba(15,23,42,0.06);
   }
-  .dot-swatch {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    display: inline-block;
+  .sym-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 4px;
+    color: #ffffff;
+    font-size: 10.5px;
+    line-height: 1;
+    font-weight: 700;
     flex-shrink: 0;
+  }
+  .rank-table tr.spot-row {
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .rank-table tr.spot-row:hover {
+    background: #fef2f2;
   }
 
   .workspace {
@@ -185,7 +198,7 @@
     position: relative;
     width: 100%;
     aspect-ratio: 1 / 1;
-    background: #102542;
+    background: #f4f3ee;
     cursor: crosshair;
   }
   #mapCanvas {
@@ -214,7 +227,7 @@
     width: 108px;
     height: 8px;
     border-radius: 99px;
-    background: linear-gradient(90deg, #0d2240 0%, #1d5c78 28%, #5ca49b 54%, #dce7cf 78%, #f4d6bd 100%);
+    background: linear-gradient(90deg, #2d3848 0%, #6e7d92 30%, #b8c1cc 58%, #e6e5df 82%, #faf9f5 100%);
     border: 1px solid #cbd5e1;
   }
   .hover-readout {
@@ -274,9 +287,10 @@
     color: #334155;
     font-weight: 700;
     text-align: left;
-    padding: 5.5px 7px;
+    padding: 5.5px 6.5px;
     border-bottom: 1px solid #cbd5e1;
-    font-size: 11.7px;
+    font-size: 11.5px;
+    white-space: nowrap;
   }
   .rank-table td {
     padding: 5px 7px;
@@ -393,21 +407,22 @@
       </div>
       <div class="btn-group">
         <button id="btnPlay" class="action-primary">暂停</button>
-        <button id="btnStep">单步 (+5 次评估)</button>
+        <button id="btnStep">单步 (+3 次)</button>
         <button id="btnReset">换种子重跑</button>
+        <button id="btnToggleLabels" class="active" title="在每个算法当前最优位置旁显示算法名称标签">算法标签：开</button>
         <button id="btnToggleStar" class="active" title="教学互动：可先隐藏金星让学生观察算法往哪聚拢，再揭晓真全局最优">全局最优 ★：显示</button>
       </div>
     </div>
 
     <div class="bar-row">
       <div class="btn-group" id="algoChips">
-        <span class="row-label">参赛算法开关：</span>
-        <button class="algo-chip on" data-algo="GD"><span class="dot-swatch" style="background:#C1121F"></span>有限差分梯度 GD</button>
-        <button class="algo-chip on" data-algo="NM"><span class="dot-swatch" style="background:#D97706"></span>单纯形 Nelder-Mead</button>
-        <button class="algo-chip on" data-algo="ACOR"><span class="dot-swatch" style="background:#0D9488"></span>连续域蚁群 ACO-R</button>
-        <button class="algo-chip on" data-algo="PSO"><span class="dot-swatch" style="background:#2563EB"></span>粒子群 PSO</button>
-        <button class="algo-chip on" data-algo="GA"><span class="dot-swatch" style="background:#16A34A"></span>遗传算法 GA</button>
-        <button class="algo-chip on" data-algo="GPBO"><span class="dot-swatch" style="background:#7C3AED"></span>贝叶斯代理 GP-BO</button>
+        <span class="row-label" title="鼠标悬停任意算法按钮或右侧榜单行，可在地图上单独聚光高亮该算法">算法开关（悬停聚光）：</span>
+        <button class="algo-chip on" data-algo="GD"><span class="sym-badge" style="background:#E11D48">&#9679;</span>梯度 GD</button>
+        <button class="algo-chip on" data-algo="NM"><span class="sym-badge" style="background:#EA580C">&#9650;</span>单纯形 NM</button>
+        <button class="algo-chip on" data-algo="ACOR"><span class="sym-badge" style="background:#0891B2">&#9670;</span>蚁群 ACO-R</button>
+        <button class="algo-chip on" data-algo="PSO"><span class="sym-badge" style="background:#2563EB">&#10148;</span>粒子群 PSO</button>
+        <button class="algo-chip on" data-algo="GA"><span class="sym-badge" style="background:#16A34A">&#10010;</span>遗传 GA</button>
+        <button class="algo-chip on" data-algo="GPBO"><span class="sym-badge" style="background:#9333EA">&#10022;</span>代理 GP-BO</button>
       </div>
       <div class="btn-group">
         <button id="btnFocusLocalVsSwarm">仅看 GD vs PSO</button>
@@ -457,10 +472,10 @@
           <thead>
             <tr>
               <th>算法</th>
-              <th>评估数</th>
-              <th>当前最优误差 f&minus;f*</th>
-              <th>距全局最优 ||x&minus;x*||</th>
-              <th>实时诊断</th>
+              <th>评估</th>
+              <th>最优误差 f&minus;f*</th>
+              <th>距全局 ||x&minus;x*||</th>
+              <th>状态</th>
             </tr>
           </thead>
           <tbody id="rankTbody"></tbody>
@@ -487,8 +502,8 @@
             <input type="range" id="slNoise" min="0" max="0.45" step="0.05" value="0" />
           </div>
           <div class="ctrl-item">
-            <div class="ctrl-head"><span>动画推进速度</span><span class="ctrl-val" id="valSpeed">2x 标准</span></div>
-            <input type="range" id="slSpeed" min="1" max="6" step="1" value="2" />
+            <div class="ctrl-head"><span>动画推进速度</span><span class="ctrl-val" id="valSpeed">1x 慢速教学</span></div>
+            <input type="range" id="slSpeed" min="1" max="5" step="1" value="2" />
           </div>
         </div>
       </div>
@@ -587,7 +602,8 @@
       shortDesc: "Rastrigin 阵：81 个余弦局部极小深坑，唯一全局最低点 (0.00, 0.00)",
       eqHtml: "f(x, y) = 20 + [x&sup2; &minus; 10 cos(2&pi;x)] + [y&sup2; &minus; 10 cos(2&pi;y)], &nbsp; x, y &isin; [&minus;5, 5], &nbsp; f*(0, 0) = 0",
       defaultStart: [-3.35, 2.75],
-      hitRadius: 0.42,
+      hitRadius: 0.28,
+      hitTol: 0.85,
       rawFn(x, y) {
         return 20.0 + (x * x - 10.0 * Math.cos(2.0 * Math.PI * x)) + (y * y - 10.0 * Math.cos(2.0 * Math.PI * y));
       }
@@ -597,7 +613,8 @@
       shortDesc: "Schwefel 迷宫：36 个局部坑 + 左下强欺骗假峰，真全局最优躲在右上远角 (4.21, 4.21)",
       eqHtml: "f(x, y) = [837.9658 &minus; 100x sin(&radic;|100x|) &minus; 100y sin(&radic;|100y|)] / 35, &nbsp; x, y &isin; [&minus;5, 5], &nbsp; x* = (4.21, 4.21)",
       defaultStart: [-2.60, -2.45],
-      hitRadius: 0.48,
+      hitRadius: 0.42,
+      hitTol: 1.20,
       rawFn(x, y) {
         const X = 100.0 * x, Y = 100.0 * y;
         const val = 837.9657745448676 - X * Math.sin(Math.sqrt(Math.abs(X))) - Y * Math.sin(Math.sqrt(Math.abs(Y)));
@@ -609,7 +626,8 @@
       shortDesc: "Ackley 地形：外围大片缓坡布满 80+ 余弦波纹浅坑，中心骤然塌陷为全局深漏斗 (0.00, 0.00)",
       eqHtml: "f(x, y) = &minus;20 exp(&minus;0.2&radic;[0.5(x&sup2;+y&sup2;)]) &minus; exp(0.5[cos 2&pi;x + cos 2&pi;y]) + e + 20, &nbsp; f*(0, 0) = 0",
       defaultStart: [-3.40, -2.65],
-      hitRadius: 0.42,
+      hitRadius: 0.35,
+      hitTol: 1.50,
       rawFn(x, y) {
         const r = Math.sqrt(0.5 * (x * x + y * y));
         const c = 0.5 * (Math.cos(2.0 * Math.PI * x) + Math.cos(2.0 * Math.PI * y));
@@ -621,7 +639,8 @@
       shortDesc: "倾斜 Himmelblau：四个巨大吸引盆地（3 个局部最优大坑），仅左下 (-3.81, -3.30) 为真全局最低谷",
       eqHtml: "f(x, y) = 0.02[(x&sup2; + y &minus; 11)&sup2; + (x + y&sup2; &minus; 7)&sup2;] + 0.28(x + y) &minus; f<sub>min</sub>, &nbsp; 仅左下盆地为全局最优",
       defaultStart: [0.65, 1.75],
-      hitRadius: 0.55,
+      hitRadius: 0.48,
+      hitTol: 0.80,
       rawFn(x, y) {
         const t1 = x * x + y - 11.0;
         const t2 = x + y * y - 7.0;
@@ -633,7 +652,8 @@
       shortDesc: "非对称工程黑箱：模拟多尾流/多涡干涉的 24 个非对称局部深谷，全局最低谷位于右下 (2.35, -1.95)",
       eqHtml: "f(x, y) = 0.14(x&sup2;+y&sup2;) + 0.65 sin(1.7x)cos(1.5y) &minus; &Sigma;<sub>k=1..24</sub> A<sub>k</sub> exp(&minus;||R<sub>k</sub>(x &minus; c<sub>k</sub>)||&sup2;) &minus; f<sub>min</sub>",
       defaultStart: [-2.25, 1.90],
-      hitRadius: 0.48,
+      hitRadius: 0.42,
+      hitTol: 0.90,
       rawFn(x, y) {
         let z = 0.14 * (x * x + y * y) + 0.65 * Math.sin(1.7 * x) * Math.cos(1.5 * y) + 16.5;
         for (let i = 0; i < RUGGED_PITS.length; i++) {
@@ -691,12 +711,12 @@
 
   // ==================== Algorithm Metadata ====================
   const ALGO_META = [
-    { id: "GD",   name: "梯度下降 GD",     color: "#C1121F", shape: "circle",   isLocal: true },
-    { id: "NM",   name: "单纯形 NM",       color: "#D97706", shape: "triangle", isLocal: true },
-    { id: "ACOR", name: "蚁群 ACO-R",      color: "#0D9488", shape: "diamond",  isLocal: false },
-    { id: "PSO",  name: "粒子群 PSO",      color: "#2563EB", shape: "arrow",    isLocal: false },
-    { id: "GA",   name: "遗传算法 GA",     color: "#16A34A", shape: "square",   isLocal: false },
-    { id: "GPBO", name: "贝叶斯代理 GP-BO", color: "#7C3AED", shape: "star",     isLocal: false }
+    { id: "GD",   short: "GD",  sym: "●", name: "梯度下降 GD",     color: "#E11D48", shape: "circle",   labelAngle: -2.45, isLocal: true },
+    { id: "NM",   short: "NM",  sym: "▲", name: "单纯形 NM",       color: "#EA580C", shape: "triangle", labelAngle: -1.55, isLocal: true },
+    { id: "ACOR", short: "ACO", sym: "◆", name: "蚁群 ACO-R",      color: "#0891B2", shape: "diamond",  labelAngle: -0.55, isLocal: false },
+    { id: "PSO",  short: "PSO", sym: "➤", name: "粒子群 PSO",      color: "#2563EB", shape: "dart",     labelAngle:  0.48, isLocal: false },
+    { id: "GA",   short: "GA",  sym: "✚", name: "遗传算法 GA",     color: "#16A34A", shape: "cross",    labelAngle:  1.48, isLocal: false },
+    { id: "GPBO", short: "BO",  sym: "✦", name: "贝叶斯代理 GP-BO", color: "#9333EA", shape: "star",     labelAngle:  2.42, isLocal: false }
   ];
 
   // ==================== Global State ====================
@@ -709,9 +729,12 @@
     seed: 2026,
     playing: true,
     showStar: true,
+    showLabels: true,
+    spotlightAlgo: null,
     customStart: null, // [x0, y0] if clicked by user
     enabled: { GD: true, NM: true, ACOR: true, PSO: true, GA: true, GPBO: true },
     targetFevals: 0,
+    fevalFloat: 0,
     solvers: {},
     mcRunning: false,
     mcResults: null
@@ -771,7 +794,12 @@
         const curErr = Number.isFinite(this.bestTrueErr) ? this.bestTrueErr : trueVal;
         const prev = this.history.length > 0 ? this.history[this.history.length - 1] : Infinity;
         this.history.push(noiseSigma === 0 ? Math.min(prev, curErr) : curErr);
-        if (this.hitFeval === null && Math.hypot(cx - landscape.xStar, cy - landscape.yStar) <= landscape.hitRadius) {
+        if (
+          this.hitFeval === null &&
+          Number.isFinite(this.bestX) &&
+          Math.hypot(this.bestX - landscape.xStar, this.bestY - landscape.yStar) <= landscape.hitRadius &&
+          this.bestTrueErr <= (landscape.hitTol || 0.85)
+        ) {
           this.hitFeval = this.fevals;
         }
         return noisyVal;
@@ -1026,7 +1054,7 @@
     const N = Math.max(8, popSize);
     const initPts = lhs2D(rng, N);
     const particles = initPts.map(([x, y]) => ({
-      x, y,
+      x, y, prevX: x, prevY: y,
       vx: (rng() - 0.5) * 1.6,
       vy: (rng() - 0.5) * 1.6,
       px: x, py: y, pf: Infinity
@@ -1051,6 +1079,8 @@
         const c1 = 1.55, c2 = 1.65, vmax = 1.85;
         for (let i = 0; i < N; i++) {
           const pt = particles[i];
+          pt.prevX = pt.x;
+          pt.prevY = pt.y;
           const r1x = rng(), r1y = rng(), r2x = rng(), r2y = rng();
           pt.vx = clamp(w * pt.vx + c1 * r1x * (pt.px - pt.x) + c2 * r2x * (gx - pt.x), -vmax, vmax);
           pt.vy = clamp(w * pt.vy + c1 * r1y * (pt.py - pt.y) + c2 * r2y * (gy - pt.y), -vmax, vmax);
@@ -1059,6 +1089,21 @@
         }
       }
       tr.displayPts = particles.map(pt => [pt.x, pt.y, pt.vx, pt.vy]);
+    };
+
+    // Smooth visual flight interpolation across generation evaluations
+    tr.getSmoothPts = function(subFrac) {
+      if (gen === 0 || tr.fevals >= budget) {
+        return particles.map(pt => [pt.x, pt.y, pt.vx, pt.vy]);
+      }
+      const rawT = clamp((pIdx + subFrac) / N, 0, 1);
+      const easeT = 1.0 - (1.0 - rawT) * (1.0 - rawT);
+      return particles.map(pt => [
+        pt.prevX + easeT * (pt.x - pt.prevX),
+        pt.prevY + easeT * (pt.y - pt.prevY),
+        pt.vx,
+        pt.vy
+      ]);
     };
     return tr;
   }
@@ -1333,13 +1378,14 @@
   const bgCtx = bgOffscreen.getContext("2d");
 
   function terrainPalette(t) {
-    // Perceptual academic colormap: deep navy (#0d2240) -> ocean teal (#1d5c78) -> sage (#64a89c) -> cream (#e3ebd4) -> warm sand (#f4d6bd)
+    // High-contrast neutral cartographic topographic palette (zero hue clash with colored algorithm markers):
+    // Deep valley slate (#2d3848) -> cool stone (#6e7d92) -> silver mist (#b8c1cc) -> warm ivory (#e8e7e1) -> bright paper peak (#fbfaf7)
     const stops = [
-      [0.00, [13, 34, 64]],
-      [0.24, [29, 92, 120]],
-      [0.52, [96, 166, 155]],
-      [0.78, [222, 233, 209]],
-      [1.00, [244, 214, 189]]
+      [0.00, [45, 56, 72]],
+      [0.24, [110, 125, 146]],
+      [0.52, [184, 193, 204]],
+      [0.78, [232, 231, 225]],
+      [1.00, [251, 250, 247]]
     ];
     const c = clamp(t, 0, 1);
     for (let i = 0; i < stops.length - 1; i++) {
@@ -1430,10 +1476,10 @@
     }
 
     // Subtle coordinate grid & axis ticks
-    bgCtx.strokeStyle = "rgba(255,255,255,0.22)";
+    bgCtx.strokeStyle = "rgba(15, 23, 42, 0.14)";
     bgCtx.lineWidth = 0.8;
-    bgCtx.fillStyle = "rgba(255,255,255,0.86)";
-    bgCtx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    bgCtx.fillStyle = "rgba(15, 23, 42, 0.72)";
+    bgCtx.font = "bold 11px ui-monospace, SFMono-Regular, Menlo, monospace";
     for (let v = -4; v <= 4; v += 2) {
       const px = ((v - DOM_LO) / DOM_SPAN) * W;
       const py = ((DOM_HI - v) / DOM_SPAN) * H;
@@ -1477,41 +1523,96 @@
     ctx.stroke();
   }
 
-  function drawMarker(ctx, shape, px, py, r, color, isBest) {
+  function drawMarker(ctx, shape, px, py, r, color, isBest, angleRad) {
     ctx.save();
-    ctx.fillStyle = color;
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = isBest ? 2.2 : 1.5;
+    ctx.translate(px, py);
+    if (shape === "dart" && typeof angleRad === "number") {
+      ctx.rotate(angleRad);
+    }
     ctx.beginPath();
-    if (shape === "circle" || shape === "arrow") {
-      ctx.arc(px, py, r, 0, Math.PI * 2);
-    } else if (shape === "square") {
-      ctx.rect(px - r * 0.9, py - r * 0.9, r * 1.8, r * 1.8);
-    } else if (shape === "diamond") {
-      ctx.moveTo(px, py - r * 1.25);
-      ctx.lineTo(px + r * 1.25, py);
-      ctx.lineTo(px, py + r * 1.25);
-      ctx.lineTo(px - r * 1.25, py);
-      ctx.closePath();
+    if (shape === "circle") {
+      ctx.arc(0, 0, r * 1.08, 0, Math.PI * 2);
     } else if (shape === "triangle") {
-      ctx.moveTo(px, py - r * 1.25);
-      ctx.lineTo(px + r * 1.15, py + r * 0.95);
-      ctx.lineTo(px - r * 1.15, py + r * 0.95);
+      ctx.moveTo(0, -r * 1.38);
+      ctx.lineTo(r * 1.25, r * 0.98);
+      ctx.lineTo(-r * 1.25, r * 0.98);
+      ctx.closePath();
+    } else if (shape === "diamond") {
+      ctx.moveTo(0, -r * 1.45);
+      ctx.lineTo(r * 1.22, 0);
+      ctx.lineTo(0, r * 1.45);
+      ctx.lineTo(-r * 1.22, 0);
+      ctx.closePath();
+    } else if (shape === "dart") {
+      // Unmistakable flying chevron/arrowhead pointing right (+x rotated by angleRad)
+      ctx.moveTo(r * 1.55, 0);
+      ctx.lineTo(-r * 1.15, -r * 1.05);
+      ctx.lineTo(-r * 0.55, 0);
+      ctx.lineTo(-r * 1.15, r * 1.05);
+      ctx.closePath();
+    } else if (shape === "cross") {
+      // Bold symmetric Greek cross (+) for GA
+      const w = r * 0.48, L = r * 1.35;
+      ctx.moveTo(-w, -L); ctx.lineTo(w, -L); ctx.lineTo(w, -w);
+      ctx.lineTo(L, -w);  ctx.lineTo(L, w);  ctx.lineTo(w, w);
+      ctx.lineTo(w, L);   ctx.lineTo(-w, L); ctx.lineTo(-w, w);
+      ctx.lineTo(-L, w);  ctx.lineTo(-L, -w); ctx.lineTo(-w, -w);
       ctx.closePath();
     } else if (shape === "star") {
-      ctx.restore();
-      drawStar(ctx, px, py, 4, r * 1.38, r * 0.62, color, "#ffffff");
-      return;
+      let rot = (Math.PI / 2) * 3;
+      const outerR = r * 1.55, innerR = r * 0.62;
+      ctx.moveTo(0, -outerR);
+      for (let i = 0; i < 4; i++) {
+        ctx.lineTo(Math.cos(rot) * outerR, Math.sin(rot) * outerR);
+        rot += Math.PI / 4;
+        ctx.lineTo(Math.cos(rot) * innerR, Math.sin(rot) * innerR);
+        rot += Math.PI / 4;
+      }
+      ctx.closePath();
     }
-    ctx.fill();
+
+    // Thick white halo first so every marker pops off dark valleys & light hills alike
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = isBest ? 4.2 : 3.0;
     ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+    ctx.lineWidth = isBest ? 1.1 : 0.75;
+    ctx.stroke();
+
+    // Inner white dot on ACO diamonds to distinguish even faster
+    if (shape === "diamond" && !isBest) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+    }
     ctx.restore();
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
   }
 
   function drawArena() {
     const W = mapCanvas.width, H = mapCanvas.height;
     mapCtx.drawImage(bgOffscreen, 0, 0);
     const L = LANDSCAPES[state.fnKey];
+    const subFrac = clamp(state.fevalFloat - state.targetFevals, 0, 1);
 
     // Draw local start marker (x0, y0)
     const startXY = state.customStart || L.defaultStart;
@@ -1519,23 +1620,25 @@
     if (state.enabled.GD || state.enabled.NM) {
       mapCtx.save();
       mapCtx.strokeStyle = "#ffffff";
-      mapCtx.lineWidth = 2.2;
+      mapCtx.lineWidth = 3.0;
       mapCtx.beginPath();
-      mapCtx.arc(sx0, sy0, 7, 0, Math.PI * 2);
+      mapCtx.arc(sx0, sy0, 7.5, 0, Math.PI * 2);
       mapCtx.stroke();
-      mapCtx.strokeStyle = "#C1121F";
-      mapCtx.lineWidth = 1.6;
+      mapCtx.strokeStyle = "#1e293b";
+      mapCtx.lineWidth = 1.8;
       mapCtx.beginPath();
-      mapCtx.moveTo(sx0 - 9, sy0); mapCtx.lineTo(sx0 + 9, sy0);
-      mapCtx.moveTo(sx0, sy0 - 9); mapCtx.lineTo(sx0, sy0 + 9);
+      mapCtx.arc(sx0, sy0, 7.5, 0, Math.PI * 2);
+      mapCtx.moveTo(sx0 - 10, sy0); mapCtx.lineTo(sx0 + 10, sy0);
+      mapCtx.moveTo(sx0, sy0 - 10); mapCtx.lineTo(sx0, sy0 + 10);
       mapCtx.stroke();
-      mapCtx.fillStyle = "rgba(15,23,42,0.84)";
       const lx = sx0 > W - 80 ? sx0 - 58 : sx0 - 26;
-      const ly = sy0 > H - 30 ? sy0 - 24 : sy0 + 11;
-      mapCtx.fillRect(lx, ly, 52, 16);
+      const ly = sy0 > H - 30 ? sy0 - 26 : sy0 + 12;
+      drawRoundedRect(mapCtx, lx, ly, 54, 17, 4);
+      mapCtx.fillStyle = "rgba(15, 23, 42, 0.88)";
+      mapCtx.fill();
       mapCtx.fillStyle = "#ffffff";
       mapCtx.font = "bold 10.5px sans-serif";
-      mapCtx.fillText("局部起点", lx + 5, ly + 11.5);
+      mapCtx.fillText("局部起点", lx + 6, ly + 12);
       mapCtx.restore();
     }
 
@@ -1543,23 +1646,32 @@
     if (state.showStar) {
       const [gx, gy] = worldToCanvas(L.xStar, L.yStar);
       mapCtx.save();
-      mapCtx.strokeStyle = "rgba(250, 204, 21, 0.75)";
-      mapCtx.lineWidth = 2.0;
-      mapCtx.setLineDash([4, 3]);
+      mapCtx.strokeStyle = "rgba(234, 179, 8, 0.92)";
+      mapCtx.lineWidth = 2.2;
+      mapCtx.setLineDash([5, 3]);
       const radPx = (L.hitRadius / DOM_SPAN) * W;
       mapCtx.beginPath();
       mapCtx.arc(gx, gy, radPx, 0, Math.PI * 2);
       mapCtx.stroke();
       mapCtx.setLineDash([]);
-      drawStar(mapCtx, gx, gy, 5, 11.5, 5.2, "#FACC15", "#111827");
+      drawStar(mapCtx, gx, gy, 5, 13.0, 5.8, "#FACC15", "#111827");
       mapCtx.restore();
     }
+
+    const leaderLabels = [];
 
     // Draw each enabled algorithm's overlay, particles, trail, and best point
     ALGO_META.forEach(meta => {
       if (!state.enabled[meta.id]) return;
       const s = state.solvers[meta.id];
       if (!s) return;
+
+      const isSpot = state.spotlightAlgo === meta.id;
+      const isDimmed = state.spotlightAlgo !== null && !isSpot;
+      const scaleMul = isSpot ? 1.22 : 1.0;
+
+      mapCtx.save();
+      mapCtx.globalAlpha = isDimmed ? 0.14 : 1.0;
 
       // Extra algorithm-specific geometry
       if (s.extraViz) {
@@ -1571,37 +1683,41 @@
           mapCtx.lineTo(poly[1][0], poly[1][1]);
           mapCtx.lineTo(poly[2][0], poly[2][1]);
           mapCtx.closePath();
-          mapCtx.fillStyle = "rgba(217, 119, 6, 0.22)";
+          mapCtx.fillStyle = "rgba(234, 88, 12, 0.22)";
           mapCtx.fill();
-          mapCtx.strokeStyle = "#FBBF24";
-          mapCtx.lineWidth = 2.2;
+          mapCtx.strokeStyle = "#ffffff";
+          mapCtx.lineWidth = 4.2;
+          mapCtx.stroke();
+          mapCtx.strokeStyle = "#EA580C";
+          mapCtx.lineWidth = 2.4;
           mapCtx.stroke();
         } else if (s.extraViz.type === "clouds") {
-          s.extraViz.clouds.forEach(cl => {
+          s.extraViz.clouds.slice(0, 2).forEach(cl => {
             const [cx, cy] = worldToCanvas(cl.x, cl.y);
-            const rx = Math.min(180, (cl.rx / DOM_SPAN) * W);
-            const ry = Math.min(180, (cl.ry / DOM_SPAN) * H);
+            const rx = Math.min(165, (cl.rx / DOM_SPAN) * W);
+            const ry = Math.min(165, (cl.ry / DOM_SPAN) * H);
             mapCtx.beginPath();
             mapCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-            mapCtx.fillStyle = cl.rank === 0 ? "rgba(13, 148, 136, 0.16)" : "rgba(13, 148, 136, 0.08)";
+            mapCtx.fillStyle = cl.rank === 0 ? "rgba(8, 145, 178, 0.13)" : "rgba(8, 145, 178, 0.06)";
             mapCtx.fill();
-            mapCtx.strokeStyle = "rgba(204, 251, 241, 0.72)";
-            mapCtx.lineWidth = cl.rank === 0 ? 1.5 : 1.0;
-            mapCtx.setLineDash([3, 3]);
+            mapCtx.strokeStyle = "rgba(8, 145, 178, 0.72)";
+            mapCtx.lineWidth = cl.rank === 0 ? 1.8 : 1.2;
+            mapCtx.setLineDash([4, 4]);
             mapCtx.stroke();
           });
         } else if (s.extraViz.type === "bo_latest") {
           const [bx, by] = worldToCanvas(s.extraViz.x, s.extraViz.y);
-          mapCtx.strokeStyle = "#DDD6FE";
-          mapCtx.lineWidth = 2.0;
-          mapCtx.beginPath();
-          mapCtx.arc(bx, by, 12, 0, Math.PI * 2);
-          mapCtx.stroke();
+          mapCtx.strokeStyle = "#ffffff";
+          mapCtx.lineWidth = 3.6;
+          mapCtx.beginPath(); mapCtx.arc(bx, by, 13.5, 0, Math.PI * 2); mapCtx.stroke();
+          mapCtx.strokeStyle = "#9333EA";
+          mapCtx.lineWidth = 2.1;
+          mapCtx.beginPath(); mapCtx.arc(bx, by, 13.5, 0, Math.PI * 2); mapCtx.stroke();
         }
         mapCtx.restore();
       }
 
-      // Draw trajectory trail for GD / NM / best leader trace
+      // Draw trajectory trail for GD / NM
       if (s.trail.length > 1 && (meta.id === "GD" || meta.id === "NM")) {
         mapCtx.save();
         mapCtx.beginPath();
@@ -1609,52 +1725,151 @@
           const [px, py] = worldToCanvas(tx, ty);
           if (idx === 0) mapCtx.moveTo(px, py); else mapCtx.lineTo(px, py);
         });
+        mapCtx.lineCap = "round";
+        mapCtx.lineJoin = "round";
         mapCtx.strokeStyle = "#ffffff";
-        mapCtx.lineWidth = 3.6;
+        mapCtx.lineWidth = 4.8;
         mapCtx.stroke();
         mapCtx.strokeStyle = meta.color;
-        mapCtx.lineWidth = 2.1;
+        mapCtx.lineWidth = 2.6;
         mapCtx.stroke();
         mapCtx.restore();
       }
 
-      // Draw active sample/population points
-      const pts = s.displayPts;
-      // For GP-BO, keep earlier points smaller so newest queries & best star stand out
-      const startDraw = meta.id === "GPBO" ? Math.max(0, pts.length - 45) : 0;
-      for (let i = startDraw; i < pts.length; i++) {
-        const pt = pts[i];
-        const [px, py] = worldToCanvas(pt[0], pt[1]);
-        if (meta.id === "PSO" && pt.length >= 4) {
-          // Velocity tail
-          const vxPx = (pt[2] / DOM_SPAN) * W * 0.35;
-          const vyPx = -(pt[3] / DOM_SPAN) * H * 0.35;
-          mapCtx.save();
-          mapCtx.strokeStyle = "rgba(255,255,255,0.75)";
-          mapCtx.lineWidth = 1.6;
-          mapCtx.beginPath();
-          mapCtx.moveTo(px, py);
-          mapCtx.lineTo(px - vxPx, py - vyPx);
-          mapCtx.stroke();
-          mapCtx.restore();
+      // Draw active sample/population points with smart decluttering
+      const pts = (meta.id === "PSO" && s.getSmoothPts) ? s.getSmoothPts(subFrac) : s.displayPts;
+      if (meta.id === "GPBO") {
+        // Older BO points as subtle hollow purple rings; newest 3 points as full bold stars
+        for (let i = 0; i < pts.length; i++) {
+          const [px, py] = worldToCanvas(pts[i][0], pts[i][1]);
+          if (i < pts.length - 3) {
+            mapCtx.save();
+            mapCtx.globalAlpha *= 0.45;
+            mapCtx.beginPath();
+            mapCtx.arc(px, py, 3.6, 0, Math.PI * 2);
+            mapCtx.fillStyle = "#ffffff";
+            mapCtx.fill();
+            mapCtx.strokeStyle = meta.color;
+            mapCtx.lineWidth = 1.6;
+            mapCtx.stroke();
+            mapCtx.restore();
+          } else {
+            drawMarker(mapCtx, meta.shape, px, py, 5.8 * scaleMul, meta.color, false);
+          }
         }
-        const rad = meta.id === "GPBO" ? 3.6 : 4.5;
-        drawMarker(mapCtx, meta.shape, px, py, rad, meta.color, false);
+      } else {
+        for (let i = 0; i < pts.length; i++) {
+          const pt = pts[i];
+          const [px, py] = worldToCanvas(pt[0], pt[1]);
+          let ang = 0;
+          if (meta.id === "PSO" && pt.length >= 4) {
+            const vxPx = (pt[2] / DOM_SPAN) * W * 0.42;
+            const vyPx = -(pt[3] / DOM_SPAN) * H * 0.42;
+            ang = Math.atan2(vyPx, vxPx);
+            mapCtx.save();
+            mapCtx.strokeStyle = "#ffffff";
+            mapCtx.lineWidth = 3.4;
+            mapCtx.beginPath(); mapCtx.moveTo(px, py); mapCtx.lineTo(px - vxPx, py - vyPx); mapCtx.stroke();
+            mapCtx.strokeStyle = "rgba(37, 99, 235, 0.80)";
+            mapCtx.lineWidth = 1.9;
+            mapCtx.beginPath(); mapCtx.moveTo(px, py); mapCtx.lineTo(px - vxPx, py - vyPx); mapCtx.stroke();
+            mapCtx.restore();
+          }
+          // In ACO-R, lower-ranked archive solutions (>5) are slightly smaller & softer
+          if (meta.id === "ACOR" && i >= 6) {
+            mapCtx.save();
+            mapCtx.globalAlpha *= 0.58;
+            drawMarker(mapCtx, meta.shape, px, py, 4.4 * scaleMul, meta.color, false, ang);
+            mapCtx.restore();
+          } else {
+            drawMarker(mapCtx, meta.shape, px, py, 5.8 * scaleMul, meta.color, false, ang);
+          }
+        }
       }
 
-      // Highlight algorithm's best-so-far point with a bold halo badge
+      // Highlight algorithm's best-so-far leader point
       if (Number.isFinite(s.bestX)) {
         const [bx, by] = worldToCanvas(s.bestX, s.bestY);
         mapCtx.save();
         mapCtx.beginPath();
-        mapCtx.arc(bx, by, 9.2, 0, Math.PI * 2);
+        mapCtx.arc(bx, by, 11.5 * scaleMul, 0, Math.PI * 2);
         mapCtx.strokeStyle = "#ffffff";
-        mapCtx.lineWidth = 2.5;
+        mapCtx.lineWidth = 3.4;
+        mapCtx.stroke();
+        mapCtx.strokeStyle = meta.color;
+        mapCtx.lineWidth = 1.8;
         mapCtx.stroke();
         mapCtx.restore();
-        drawMarker(mapCtx, meta.shape, bx, by, 6.2, meta.color, true);
+        drawMarker(mapCtx, meta.shape, bx, by, 7.6 * scaleMul, meta.color, true, 0);
+
+        if (state.showLabels && !isDimmed) {
+          const dist = 30;
+          leaderLabels.push({
+            meta,
+            ax: bx,
+            ay: by,
+            x: clamp(bx + Math.cos(meta.labelAngle) * dist, 28, W - 28),
+            y: clamp(by + Math.sin(meta.labelAngle) * dist, 16, H - 16),
+            w: meta.short.length >= 3 ? 44 : 38,
+            h: 19,
+            trapped: s.trapped
+          });
+        }
       }
+
+      mapCtx.restore();
     });
+
+    // Collision-avoidance pass & rendering for floating algorithm name pill tags
+    if (leaderLabels.length > 0) {
+      for (let iter = 0; iter < 14; iter++) {
+        for (let i = 0; i < leaderLabels.length; i++) {
+          for (let j = i + 1; j < leaderLabels.length; j++) {
+            const a = leaderLabels[i], b = leaderLabels[j];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const minX = (a.w + b.w) * 0.54, minY = (a.h + b.h) * 0.58;
+            if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
+              const pushX = (minX - Math.abs(dx)) * 0.45 * (dx >= 0 ? 1 : -1 || 1);
+              const pushY = (minY - Math.abs(dy)) * 0.45 * (dy >= 0 ? 1 : -1 || 1);
+              a.x = clamp(a.x - pushX, 26, W - 26);
+              b.x = clamp(b.x + pushX, 26, W - 26);
+              a.y = clamp(a.y - pushY, 14, H - 14);
+              b.y = clamp(b.y + pushY, 14, H - 14);
+            }
+          }
+        }
+      }
+
+      leaderLabels.forEach(lb => {
+        mapCtx.save();
+        // Connecting tick line
+        mapCtx.beginPath();
+        mapCtx.moveTo(lb.ax, lb.ay);
+        mapCtx.lineTo(lb.x, lb.y);
+        mapCtx.strokeStyle = "#ffffff";
+        mapCtx.lineWidth = 3.0;
+        mapCtx.stroke();
+        mapCtx.strokeStyle = lb.meta.color;
+        mapCtx.lineWidth = 1.6;
+        mapCtx.stroke();
+
+        // Solid colored pill badge
+        const x0 = lb.x - lb.w / 2, y0 = lb.y - lb.h / 2;
+        drawRoundedRect(mapCtx, x0, y0, lb.w, lb.h, 5);
+        mapCtx.fillStyle = lb.meta.color;
+        mapCtx.fill();
+        mapCtx.lineWidth = 1.8;
+        mapCtx.strokeStyle = "#ffffff";
+        mapCtx.stroke();
+
+        mapCtx.fillStyle = "#ffffff";
+        mapCtx.font = "bold 11px ui-monospace, SFMono-Regular, Menlo, sans-serif";
+        mapCtx.textAlign = "center";
+        mapCtx.textBaseline = "middle";
+        mapCtx.fillText(`${lb.meta.sym}${lb.meta.short}`, lb.x, lb.y + 0.5);
+        mapCtx.restore();
+      });
+    }
   }
 
   // ==================== Convergence Curve Renderer ====================
@@ -1699,9 +1914,13 @@
       if (!state.enabled[meta.id]) return;
       const s = state.solvers[meta.id];
       if (!s || s.history.length === 0) return;
+      const isSpot = state.spotlightAlgo === meta.id;
+      const isDimmed = state.spotlightAlgo !== null && !isSpot;
+      convCtx.save();
+      convCtx.globalAlpha = isDimmed ? 0.16 : 1.0;
       convCtx.beginPath();
       convCtx.strokeStyle = meta.color;
-      convCtx.lineWidth = 2.2;
+      convCtx.lineWidth = isSpot ? 3.4 : 2.3;
       for (let i = 0; i < s.history.length; i++) {
         const x = padL + pw * ((i + 1) / state.budget);
         const lg = clamp(Math.log10(Math.max(1e-4, s.history[i])), logMin, logMax);
@@ -1709,6 +1928,7 @@
         if (i === 0) convCtx.moveTo(x, y); else convCtx.lineTo(x, y);
       }
       convCtx.stroke();
+      convCtx.restore();
     });
     convCtx.restore();
   }
@@ -1726,15 +1946,16 @@
     const tbody = document.getElementById("rankTbody");
     tbody.innerHTML = rows.map(({ meta, s, err, dist }) => {
       let badge = '<span class="status-tag tag-run">探索中</span>';
-      if (s.hitFeval !== null || dist <= L.hitRadius) {
-        badge = `<span class="status-tag tag-win">命中全局 (#${s.hitFeval || s.fevals})</span>`;
-      } else if (s.trapped || (s.fevals >= state.budget && dist > L.hitRadius)) {
+      const isGlobalHit = s.hitFeval !== null && dist <= L.hitRadius && err <= (L.hitTol || 0.85);
+      if (isGlobalHit) {
+        badge = `<span class="status-tag tag-win">命中全局 (#${s.hitFeval})</span>`;
+      } else if (s.trapped || s.fevals >= state.budget) {
         badge = '<span class="status-tag tag-trap">困于局部最优</span>';
       }
       const errStr = Number.isFinite(err) ? (err < 0.001 ? err.toExponential(2) : err.toFixed(3)) : "--";
       const distStr = Number.isFinite(dist) ? dist.toFixed(2) : "--";
-      return `<tr>
-        <td class="algo-cell"><span class="dot-swatch" style="background:${meta.color};margin-right:5px;"></span>${meta.name}</td>
+      return `<tr class="spot-row" data-algo="${meta.id}">
+        <td class="algo-cell"><span class="sym-badge" style="background:${meta.color};margin-right:6px;">${meta.sym}</span>${meta.name}</td>
         <td>${s.fevals}</td>
         <td>${errStr}</td>
         <td>${distStr}</td>
@@ -1831,22 +2052,35 @@
     requestAnimationFrame(runChunk);
   }
 
-  // ==================== Reset & Animation Loop ====================
+  // ==================== Reset & Wall-Clock Smooth Animation Loop ====================
+  const SPEED_RATES = {
+    1: 2.4,   // 0.5x 极慢细看 (~58s for 140 evals)
+    2: 4.8,   // 1x 慢速教学 (~29s for 140 evals — default!)
+    3: 10.0,  // 2x 适中 (~14s)
+    4: 20.0,  // 4x 较快 (~7s)
+    5: 42.0   // 8x 快速 (~3.3s)
+  };
+  let lastFrameTime = null;
+
   function resetRace(newSeed) {
     if (typeof newSeed === "number") state.seed = newSeed;
     const { solvers } = buildAllSolvers(state.seed, false, false);
     state.solvers = solvers;
     state.targetFevals = 0;
+    state.fevalFloat = 0;
+    lastFrameTime = null;
     document.getElementById("seedTag").textContent = `当前随机种子 Seed #${state.seed}`;
     const L = LANDSCAPES[state.fnKey];
     document.getElementById("fnSummaryText").textContent = L.shortDesc;
     document.getElementById("eqBox").innerHTML = L.eqHtml;
     // Step 3 initial evaluations immediately so particles appear on frame 0
     advanceBy(3);
+    state.fevalFloat = state.targetFevals;
   }
 
   function advanceBy(deltaFevals) {
     state.targetFevals = Math.min(state.budget, state.targetFevals + deltaFevals);
+    state.fevalFloat = Math.max(state.fevalFloat, state.targetFevals);
     ALGO_META.forEach(meta => {
       if (!state.enabled[meta.id]) return;
       const s = state.solvers[meta.id];
@@ -1857,15 +2091,23 @@
     updateLeaderboard();
   }
 
-  let frameCounter = 0;
-  function tick() {
+  function tick(now) {
+    if (lastFrameTime === null) lastFrameTime = now;
+    const dt = Math.min(0.08, Math.max(0, (now - lastFrameTime) / 1000.0));
+    lastFrameTime = now;
+
     if (state.playing && state.targetFevals < state.budget) {
-      frameCounter++;
-      // Smooth pacing: speed=1 -> +1 every 2 frames; speed=2 -> +2/frame; speed=6 -> +8/frame
-      if (state.speed === 1) {
-        if (frameCounter % 2 === 0) advanceBy(1);
+      const rate = SPEED_RATES[state.speed] || 6.8;
+      state.fevalFloat = Math.min(state.budget, state.fevalFloat + rate * dt);
+      const nextInt = Math.floor(state.fevalFloat);
+      if (nextInt > state.targetFevals) {
+        advanceBy(nextInt - state.targetFevals);
       } else {
-        advanceBy(state.speed);
+        // Still redraw arena for smooth PSO particle gliding between discrete evaluations!
+        drawArena();
+      }
+      if (state.targetFevals >= state.budget) {
+        document.getElementById("btnPlay").textContent = "重新播放";
       }
     }
     requestAnimationFrame(tick);
@@ -1939,7 +2181,7 @@
     state.playing = false;
     document.getElementById("btnPlay").textContent = "继续播放";
     if (state.targetFevals >= state.budget) resetRace(state.seed);
-    else advanceBy(5);
+    else advanceBy(3);
   });
 
   document.getElementById("btnReset").addEventListener("click", () => {
@@ -1947,6 +2189,43 @@
     state.playing = true;
     document.getElementById("btnPlay").textContent = "暂停";
     resetRace(nextSeed);
+  });
+
+  document.getElementById("btnToggleLabels").addEventListener("click", function() {
+    state.showLabels = !state.showLabels;
+    this.classList.toggle("active", state.showLabels);
+    this.textContent = state.showLabels ? "算法标签：开" : "算法标签：关";
+    drawArena();
+  });
+
+  // Hover spotlight on algorithm chips & leaderboard rows
+  document.getElementById("algoChips").addEventListener("mouseover", e => {
+    const btn = e.target.closest("button[data-algo]");
+    if (!btn) return;
+    state.spotlightAlgo = btn.dataset.algo;
+    drawArena();
+    drawConvergence();
+  });
+  document.getElementById("algoChips").addEventListener("mouseleave", () => {
+    if (state.spotlightAlgo !== null) {
+      state.spotlightAlgo = null;
+      drawArena();
+      drawConvergence();
+    }
+  });
+  document.getElementById("rankTbody").addEventListener("mouseover", e => {
+    const tr = e.target.closest("tr[data-algo]");
+    if (!tr) return;
+    state.spotlightAlgo = tr.dataset.algo;
+    drawArena();
+    drawConvergence();
+  });
+  document.getElementById("rankTbody").addEventListener("mouseleave", () => {
+    if (state.spotlightAlgo !== null) {
+      state.spotlightAlgo = null;
+      drawArena();
+      drawConvergence();
+    }
   });
 
   document.getElementById("btnToggleStar").addEventListener("click", function() {
@@ -2003,7 +2282,7 @@
   });
   document.getElementById("slSpeed").addEventListener("input", function() {
     state.speed = parseInt(this.value, 10);
-    const labels = { 1: "1x 慢放", 2: "2x 标准", 3: "3x 较快", 4: "4x 快速", 5: "5x 高速", 6: "6x 极速" };
+    const labels = { 1: "0.5x 极慢细看", 2: "1x 慢速教学", 3: "2x 适中", 4: "4x 较快", 5: "8x 快速" };
     document.getElementById("valSpeed").textContent = labels[state.speed] || (state.speed + "x");
   });
 
@@ -2013,6 +2292,8 @@
   renderTerrainCache();
   drawMCChart(null, 0, 30);
   resetRace(2026);
+  if (window.location.hash === "#preview80") advanceBy(77);
+  if (window.location.hash === "#preview140") advanceBy(137);
   requestAnimationFrame(tick);
 })();
 </script>
