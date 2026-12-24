@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>二维多峰优化问题与多算法性能对比交互实验 | 工程结构与仿生</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #1f2937;
+    font-family: "Source Han Serif SC", "Source Han Serif", "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+    font-size: 14.6px;
+    line-height: 1.62;
+  }
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 18px 22px 52px;
+  }
+  .top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 11px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 13.4px;
+  }
+  .top-nav a { color: #9E1B1E; text-decoration: none; }
+  .top-nav a:hover { text-decoration: underline; }
+  .top-nav .nav-right { color: #64748b; }
+
+  h1 {
+    margin: 0 0 5px;
+    font-size: 23.5px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.01em;
+  }
+  .subtitle {
+    margin: 0 0 14px;
+    font-size: 13.8px;
+    color: #475569;
+  }
+
+  .toolbar-box {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 11px 14px;
+    background: #fafafa;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    margin-bottom: 14px;
+  }
+  .bar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .row-label {
+    font-size: 12.6px;
+    color: #64748b;
+    font-weight: 600;
+    margin-right: 2px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 12.2px;
+    padding: 4px 8.5px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.13s ease;
+    white-space: nowrap;
+  }
+  button:hover {
+    border-color: #9E1B1E;
+    color: #9E1B1E;
+    background: #fef2f2;
+  }
+  button.active {
+    background: #9E1B1E;
+    border-color: #9E1B1E;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  button.action-primary {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  button.action-primary:hover {
+    background: #9E1B1E;
+    border-color: #9E1B1E;
+    color: #ffffff;
+  }
+  button.algo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    font-size: 12.3px;
+    opacity: 0.45;
+    background: #f8fafc;
+  }
+  button.algo-chip.on {
+    opacity: 1;
+    background: #ffffff;
+    border-color: #94a3b8;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.06);
+  }
+  .dot-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.24fr) minmax(350px, 1.0fr);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  .arena-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .arena-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 13px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 12.8px;
+  }
+  .feval-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 99px;
+    font-size: 12.4px;
+    font-weight: 700;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #9E1B1E;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .landscape-desc {
+    font-size: 12.5px;
+    color: #334155;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #102542;
+    cursor: crosshair;
+  }
+  #mapCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .arena-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 13px;
+    background: #fafafa;
+    border-top: 1px solid #e2e8f0;
+    font-size: 12px;
+    color: #475569;
+  }
+  .cbar-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cbar {
+    width: 108px;
+    height: 8px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #0d2240 0%, #1d5c78 28%, #5ca49b 54%, #dce7cf 78%, #f4d6bd 100%);
+    border: 1px solid #cbd5e1;
+  }
+  .hover-readout {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.8px;
+    color: #1e293b;
+  }
+
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .card {
+    background: #fafafa;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .card-title {
+    margin: 0 0 8px;
+    font-size: 14.2px;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .card-sub {
+    font-size: 11.6px;
+    font-weight: 400;
+    color: #64748b;
+  }
+
+  #convCanvas, #mcCanvas {
+    display: block;
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+  }
+  #convCanvas { height: 188px; }
+  #mcCanvas { height: 162px; margin-top: 8px; }
+
+  table.rank-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.1px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .rank-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    text-align: left;
+    padding: 5.5px 7px;
+    border-bottom: 1px solid #cbd5e1;
+    font-size: 11.7px;
+  }
+  .rank-table td {
+    padding: 5px 7px;
+    border-bottom: 1px solid #f1f5f9;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #1e293b;
+  }
+  .rank-table tr:last-child td { border-bottom: none; }
+  .rank-table td.algo-cell {
+    font-family: "Source Han Serif SC", "Songti SC", Georgia, serif;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .status-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: "Source Han Serif SC", "Songti SC", sans-serif;
+    font-size: 11.2px;
+    font-weight: 600;
+  }
+  .tag-win  { background: #dcfce7; color: #166534; }
+  .tag-trap { background: #fee2e2; color: #991b1b; }
+  .tag-run  { background: #f1f5f9; color: #475569; }
+
+  .sliders-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px 14px;
+  }
+  @media (max-width: 520px) {
+    .sliders-grid { grid-template-columns: 1fr; }
+  }
+  .ctrl-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ctrl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.3px;
+    color: #334155;
+  }
+  .ctrl-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 700;
+    color: #9E1B1E;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #9E1B1E;
+    cursor: pointer;
+    margin: 2px 0;
+  }
+
+  .notes-grid {
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    gap: 16px;
+    margin-top: 18px;
+  }
+  @media (max-width: 860px) {
+    .notes-grid { grid-template-columns: 1fr; }
+  }
+  .eq-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #9E1B1E;
+    border-radius: 6px;
+    padding: 9px 13px;
+    margin: 6px 0 9px;
+    font-family: "STIXGeneral", "Times New Roman", Georgia, serif;
+    font-size: 14px;
+    color: #0f172a;
+    line-height: 1.72;
+  }
+  .note-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 13.3px;
+    color: #334155;
+  }
+  .note-list li { margin-bottom: 5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top-nav">
+    <div>
+      <a href="../../course_bionics.html">&larr; 返回《工程结构与仿生》课程页</a>
+      &nbsp;&middot;&nbsp;
+      <a href="naca4_viewer.html">NACA 翼型交互展示</a>
+      &nbsp;&middot;&nbsp;
+      <a href="fish_school_emergence.html">鱼群涌现交互实验</a>
+    </div>
+    <div class="nav-right">《仿生与优化算法》课堂交互实验 &middot; 严格按相同函数评估次数（FEvals）同台比拼</div>
+  </div>
+
+  <h1>二维多峰地形：局部最优陷阱与六类优化算法性能对比</h1>
+  <p class="subtitle">
+    全部算法严格在<strong>完全相同的真实函数评估预算（FEvals）</strong>下同步推进。<strong>点击左侧地形图任意位置</strong>可手动指定传统梯度法与单纯形法的出发点，直观检验“吸引盆地”陷阱与仿生群体、贝叶斯代理的跨谷寻优能力。
+  </p>
+
+  <div class="toolbar-box">
+    <div class="bar-row">
+      <div class="btn-group" id="landscapeBtns">
+        <span class="row-label">多峰测试地形：</span>
+        <button data-fn="rastrigin" class="active">Rastrigin 弹坑阵 (81 坑)</button>
+        <button data-fn="schwefel">Schwefel 远角欺骗迷宫</button>
+        <button data-fn="ackley">Ackley 波纹高原深井</button>
+        <button data-fn="himmelblau">倾斜 Himmelblau 四盆地</button>
+        <button data-fn="rugged">非对称工程多峰 (24 谷)</button>
+      </div>
+      <div class="btn-group">
+        <button id="btnPlay" class="action-primary">暂停</button>
+        <button id="btnStep">单步 (+5 次评估)</button>
+        <button id="btnReset">换种子重跑</button>
+        <button id="btnToggleStar" class="active" title="教学互动：可先隐藏金星让学生观察算法往哪聚拢，再揭晓真全局最优">全局最优 ★：显示</button>
+      </div>
+    </div>
+
+    <div class="bar-row">
+      <div class="btn-group" id="algoChips">
+        <span class="row-label">参赛算法开关：</span>
+        <button class="algo-chip on" data-algo="GD"><span class="dot-swatch" style="background:#C1121F"></span>有限差分梯度 GD</button>
+        <button class="algo-chip on" data-algo="NM"><span class="dot-swatch" style="background:#D97706"></span>单纯形 Nelder-Mead</button>
+        <button class="algo-chip on" data-algo="ACOR"><span class="dot-swatch" style="background:#0D9488"></span>连续域蚁群 ACO-R</button>
+        <button class="algo-chip on" data-algo="PSO"><span class="dot-swatch" style="background:#2563EB"></span>粒子群 PSO</button>
+        <button class="algo-chip on" data-algo="GA"><span class="dot-swatch" style="background:#16A34A"></span>遗传算法 GA</button>
+        <button class="algo-chip on" data-algo="GPBO"><span class="dot-swatch" style="background:#7C3AED"></span>贝叶斯代理 GP-BO</button>
+      </div>
+      <div class="btn-group">
+        <button id="btnFocusLocalVsSwarm">仅看 GD vs PSO</button>
+        <button id="btnFocusAll">全选 6 类同台</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <!-- Left 2D Terrain & Live Search Arena -->
+    <div class="arena-card">
+      <div class="arena-topbar">
+        <span class="landscape-desc" id="fnSummaryText">Rastrigin 阵：81 个余弦局部深坑，全局最低谷 (0.00, 0.00)</span>
+        <span class="feval-badge" id="fevalClock">评估进度 FEvals: 0 / 140</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="mapCanvas" width="680" height="680"></canvas>
+      </div>
+      <div class="arena-footer">
+        <div class="cbar-wrap">
+          <span>低谷最优 (f &rarr; f*)</span>
+          <span class="cbar"></span>
+          <span>高山劣解</span>
+        </div>
+        <div class="hover-readout" id="hoverInfo">点击地图任意处可改 GD / NM 起点 (x<sub>0</sub>, y<sub>0</sub>)</div>
+      </div>
+    </div>
+
+    <!-- Right Analytics, Leaderboard, Controls & Monte Carlo -->
+    <div class="side-col">
+      <!-- 1. Convergence Curve -->
+      <div class="card">
+        <div class="card-title">
+          <span>实时收敛曲线：最优误差 log<sub>10</sub>(f &minus; f*)</span>
+          <span class="card-sub">横轴统一为真实函数评估次数 FEvals</span>
+        </div>
+        <canvas id="convCanvas" width="520" height="210"></canvas>
+      </div>
+
+      <!-- 2. Live Leaderboard -->
+      <div class="card">
+        <div class="card-title">
+          <span>同预算实时战况榜</span>
+          <span class="card-sub" id="seedTag">当前随机种子 Seed #2026</span>
+        </div>
+        <table class="rank-table">
+          <thead>
+            <tr>
+              <th>算法</th>
+              <th>评估数</th>
+              <th>当前最优误差 f&minus;f*</th>
+              <th>距全局最优 ||x&minus;x*||</th>
+              <th>实时诊断</th>
+            </tr>
+          </thead>
+          <tbody id="rankTbody"></tbody>
+        </table>
+      </div>
+
+      <!-- 3. Sliders -->
+      <div class="card">
+        <div class="card-title">
+          <span>实验预算、噪声与交互参数</span>
+          <span class="card-sub">拖动滑块即时生效</span>
+        </div>
+        <div class="sliders-grid">
+          <div class="ctrl-item">
+            <div class="ctrl-head"><span>总评估预算 Budget</span><span class="ctrl-val" id="valBudget">140 次</span></div>
+            <input type="range" id="slBudget" min="60" max="320" step="20" value="140" />
+          </div>
+          <div class="ctrl-item">
+            <div class="ctrl-head"><span>群体规模 / 档案容量</span><span class="ctrl-val" id="valPop">14</span></div>
+            <input type="range" id="slPop" min="8" max="28" step="2" value="14" />
+          </div>
+          <div class="ctrl-item">
+            <div class="ctrl-head"><span>模拟黑箱毛刺噪声 &sigma;</span><span class="ctrl-val" id="valNoise">0.00 (光滑)</span></div>
+            <input type="range" id="slNoise" min="0" max="0.45" step="0.05" value="0" />
+          </div>
+          <div class="ctrl-item">
+            <div class="ctrl-head"><span>动画推进速度</span><span class="ctrl-val" id="valSpeed">2x 标准</span></div>
+            <input type="range" id="slSpeed" min="1" max="6" step="1" value="2" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Multi-Seed Statistical Benchmark -->
+      <div class="card">
+        <div class="card-title">
+          <span>多随机种子统计检验（消除单次运气）</span>
+          <button id="btnRunMC" class="action-primary" style="padding:3.5px 10px;font-size:12px;">&#9889; 跑 30 次独立实验统计胜率</button>
+        </div>
+        <div style="font-size:12.1px;color:#475569;" id="mcStatusText">
+          单次运行受随机初值影响；点击右上角按钮用 30 组不同随机起点与初始种群统计各算法的<strong>全局跳坑命中率</strong>与<strong>平均终值误差</strong>。
+        </div>
+        <canvas id="mcCanvas" width="520" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pedagogical Notes -->
+  <div class="notes-grid">
+    <div class="card" style="background:#ffffff;">
+      <div class="card-title">当前地形数学模型与局部最优机理</div>
+      <div class="eq-box" id="eqBox">
+        f(x, y) = 20 + [x² &minus; 10 cos(2&pi;x)] + [y² &minus; 10 cos(2&pi;y)], &nbsp; x, y &isin; [&minus;5, 5]
+      </div>
+      <ul class="note-list" id="insightList">
+        <li><strong>为什么必须按“函数评估次数 FEvals”对齐比较？</strong> 在真实 CFD（如 WaterLily 翼型仿真）或有限元优化中，99% 的耗时花在算目标函数上：二维有限差分梯度每走一步要测 3 次函数，14 粒子的 PSO 飞一代要测 14 次，而 GP-BO 每步只挑 1 个点测 1 次。</li>
+        <li><strong>局部算法 vs 全局算法：</strong>试着在地图不同位置点击改起点——梯度法（GD）和单纯形（NM）收敛极快，但几乎必卡进出发点脚边的局部小坑；仿生群体（ACO-R / PSO / GA）与贝叶斯代理（GP-BO）则能跨越局部势垒锁定金星 ★。</li>
+      </ul>
+    </div>
+    <div class="card" style="background:#ffffff;">
+      <div class="card-title">课堂互动实验建议（3 个必试现象）</div>
+      <ul class="note-list">
+        <li><strong>实验 1 · 吸引盆地边界实验：</strong>切换到<strong>倾斜 Himmelblau 四盆地</strong>，用鼠标依次点击右上、左上、右下、左下四个区域——观察 GD 像滚珠一样滑入四个不同的坑，只有点进左下盆地才能命中全局最优。</li>
+        <li><strong>实验 2 · 远角欺骗陷阱（早熟收敛）：</strong>切换到<strong>Schwefel 远角欺骗迷宫</strong>，观察 PSO 有时会被左下/左上次优深坑吸住，而带变异跳跃的 <strong>GA</strong> 与兼顾不确定度探索的 <strong>GP-BO</strong> 更容易在右上远角揪出真正的全局最优。</li>
+        <li><strong>实验 3 · 黑箱 CFD 噪声抗性：</strong>把右侧<strong>模拟黑箱毛刺噪声 &sigma;</strong> 拉到 <code>0.15 ~ 0.30</code>——微步长有限差分梯度立刻被假斜率误导原地乱撞，而无导数群体算法与带噪声核的高斯过程依然稳健推进。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  // ==================== Deterministic PRNG (Mulberry32) ====================
+  function makeRng(seed) {
+    let a = (seed >>> 0) || 1;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randn(rng) {
+    let u = 0, v = 0;
+    while (u === 0) u = rng();
+    while (v === 0) v = rng();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  // ==================== 5 Multi-Modal 2D Landscapes on [-5, 5]^2 ====================
+  const DOM_LO = -5.0, DOM_HI = 5.0, DOM_SPAN = 10.0;
+
+  // Deterministic 24 asymmetric Gaussian valleys for Rugged Engineering Terrain
+  const RUGGED_PITS = (function() {
+    const r = makeRng(20261224);
+    const pits = [
+      // True deepest global valley placed asymmetrically in 4th quadrant
+      { x: 2.35, y: -1.95, depth: 15.8, sx: 0.62, sy: 0.55, angle: 0.42 },
+      // Strong deceptive secondary valleys in other quadrants
+      { x: -2.65, y: 2.25, depth: 13.1, sx: 0.72, sy: 0.60, angle: -0.5 },
+      { x: -2.90, y: -2.40, depth: 12.6, sx: 0.68, sy: 0.65, angle: 0.3 },
+      { x: 2.70, y: 2.55, depth: 12.2, sx: 0.64, sy: 0.70, angle: -0.35 }
+    ];
+    for (let i = 0; i < 20; i++) {
+      const px = -4.2 + 8.4 * r();
+      const py = -4.2 + 8.4 * r();
+      if (Math.hypot(px - 2.35, py + 1.95) < 1.15) continue;
+      pits.push({
+        x: px, y: py,
+        depth: 5.2 + 6.8 * r(),
+        sx: 0.38 + 0.48 * r(),
+        sy: 0.38 + 0.48 * r(),
+        angle: (r() - 0.5) * Math.PI
+      });
+    }
+    return pits;
+  })();
+
+  const LANDSCAPES = {
+    rastrigin: {
+      name: "Rastrigin 密集弹坑阵",
+      shortDesc: "Rastrigin 阵：81 个余弦局部极小深坑，唯一全局最低点 (0.00, 0.00)",
+      eqHtml: "f(x, y) = 20 + [x&sup2; &minus; 10 cos(2&pi;x)] + [y&sup2; &minus; 10 cos(2&pi;y)], &nbsp; x, y &isin; [&minus;5, 5], &nbsp; f*(0, 0) = 0",
+      defaultStart: [-3.35, 2.75],
+      hitRadius: 0.42,
+      rawFn(x, y) {
+        return 20.0 + (x * x - 10.0 * Math.cos(2.0 * Math.PI * x)) + (y * y - 10.0 * Math.cos(2.0 * Math.PI * y));
+      }
+    },
+    schwefel: {
+      name: "Schwefel 远角欺骗迷宫",
+      shortDesc: "Schwefel 迷宫：36 个局部坑 + 左下强欺骗假峰，真全局最优躲在右上远角 (4.21, 4.21)",
+      eqHtml: "f(x, y) = [837.9658 &minus; 100x sin(&radic;|100x|) &minus; 100y sin(&radic;|100y|)] / 35, &nbsp; x, y &isin; [&minus;5, 5], &nbsp; x* = (4.21, 4.21)",
+      defaultStart: [-2.60, -2.45],
+      hitRadius: 0.48,
+      rawFn(x, y) {
+        const X = 100.0 * x, Y = 100.0 * y;
+        const val = 837.9657745448676 - X * Math.sin(Math.sqrt(Math.abs(X))) - Y * Math.sin(Math.sqrt(Math.abs(Y)));
+        return Math.max(0.0, val / 35.0);
+      }
+    },
+    ackley: {
+      name: "Ackley 波纹高原 + 针尖深井",
+      shortDesc: "Ackley 地形：外围大片缓坡布满 80+ 余弦波纹浅坑，中心骤然塌陷为全局深漏斗 (0.00, 0.00)",
+      eqHtml: "f(x, y) = &minus;20 exp(&minus;0.2&radic;[0.5(x&sup2;+y&sup2;)]) &minus; exp(0.5[cos 2&pi;x + cos 2&pi;y]) + e + 20, &nbsp; f*(0, 0) = 0",
+      defaultStart: [-3.40, -2.65],
+      hitRadius: 0.42,
+      rawFn(x, y) {
+        const r = Math.sqrt(0.5 * (x * x + y * y));
+        const c = 0.5 * (Math.cos(2.0 * Math.PI * x) + Math.cos(2.0 * Math.PI * y));
+        return Math.max(0.0, -20.0 * Math.exp(-0.2 * r) - Math.exp(c) + Math.E + 20.0);
+      }
+    },
+    himmelblau: {
+      name: "倾斜 Himmelblau 四盆地陷阱",
+      shortDesc: "倾斜 Himmelblau：四个巨大吸引盆地（3 个局部最优大坑），仅左下 (-3.81, -3.30) 为真全局最低谷",
+      eqHtml: "f(x, y) = 0.02[(x&sup2; + y &minus; 11)&sup2; + (x + y&sup2; &minus; 7)&sup2;] + 0.28(x + y) &minus; f<sub>min</sub>, &nbsp; 仅左下盆地为全局最优",
+      defaultStart: [0.65, 1.75],
+      hitRadius: 0.55,
+      rawFn(x, y) {
+        const t1 = x * x + y - 11.0;
+        const t2 = x + y * y - 7.0;
+        return 0.02 * (t1 * t1 + t2 * t2) + 0.28 * (x + y);
+      }
+    },
+    rugged: {
+      name: "非对称工程多峰黑箱",
+      shortDesc: "非对称工程黑箱：模拟多尾流/多涡干涉的 24 个非对称局部深谷，全局最低谷位于右下 (2.35, -1.95)",
+      eqHtml: "f(x, y) = 0.14(x&sup2;+y&sup2;) + 0.65 sin(1.7x)cos(1.5y) &minus; &Sigma;<sub>k=1..24</sub> A<sub>k</sub> exp(&minus;||R<sub>k</sub>(x &minus; c<sub>k</sub>)||&sup2;) &minus; f<sub>min</sub>",
+      defaultStart: [-2.25, 1.90],
+      hitRadius: 0.48,
+      rawFn(x, y) {
+        let z = 0.14 * (x * x + y * y) + 0.65 * Math.sin(1.7 * x) * Math.cos(1.5 * y) + 16.5;
+        for (let i = 0; i < RUGGED_PITS.length; i++) {
+          const p = RUGGED_PITS[i];
+          const dx = x - p.x, dy = y - p.y;
+          const ca = Math.cos(p.angle), sa = Math.sin(p.angle);
+          const u = (ca * dx + sa * dy) / p.sx;
+          const v = (-sa * dx + ca * dy) / p.sy;
+          z -= p.depth * Math.exp(-0.5 * (u * u + v * v));
+        }
+        return z;
+      }
+    }
+  };
+
+  // Pre-polish exact global minimum (xStar, yStar, fStar) for every landscape to 1e-10 accuracy
+  Object.keys(LANDSCAPES).forEach(key => {
+    const L = LANDSCAPES[key];
+    let bx = 0, by = 0, bf = Infinity;
+    if (key === "rastrigin" || key === "ackley") {
+      bx = 0.0; by = 0.0; bf = L.rawFn(0, 0);
+    } else if (key === "schwefel") {
+      bx = 4.20968746; by = 4.20968746; bf = L.rawFn(bx, by);
+    } else {
+      const N = 220;
+      for (let i = 0; i <= N; i++) {
+        const x = DOM_LO + DOM_SPAN * (i / N);
+        for (let j = 0; j <= N; j++) {
+          const y = DOM_LO + DOM_SPAN * (j / N);
+          const v = L.rawFn(x, y);
+          if (v < bf) { bf = v; bx = x; by = y; }
+        }
+      }
+      // Coordinate pattern polish down to 1e-8
+      let step = 0.05;
+      while (step > 1e-8) {
+        let improved = false;
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+        for (const [dx, dy] of dirs) {
+          const nx = clamp(bx + dx * step, DOM_LO, DOM_HI);
+          const ny = clamp(by + dy * step, DOM_LO, DOM_HI);
+          const nv = L.rawFn(nx, ny);
+          if (nv < bf) { bf = nv; bx = nx; by = ny; improved = true; }
+        }
+        if (!improved) step *= 0.5;
+      }
+    }
+    L.xStar = bx;
+    L.yStar = by;
+    L.fBase = bf;
+    L.evalTrue = function(x, y) {
+      return Math.max(0.0, L.rawFn(x, y) - L.fBase);
+    };
+  });
+
+  // ==================== Algorithm Metadata ====================
+  const ALGO_META = [
+    { id: "GD",   name: "梯度下降 GD",     color: "#C1121F", shape: "circle",   isLocal: true },
+    { id: "NM",   name: "单纯形 NM",       color: "#D97706", shape: "triangle", isLocal: true },
+    { id: "ACOR", name: "蚁群 ACO-R",      color: "#0D9488", shape: "diamond",  isLocal: false },
+    { id: "PSO",  name: "粒子群 PSO",      color: "#2563EB", shape: "arrow",    isLocal: false },
+    { id: "GA",   name: "遗传算法 GA",     color: "#16A34A", shape: "square",   isLocal: false },
+    { id: "GPBO", name: "贝叶斯代理 GP-BO", color: "#7C3AED", shape: "star",     isLocal: false }
+  ];
+
+  // ==================== Global State ====================
+  const state = {
+    fnKey: "rastrigin",
+    budget: 140,
+    popSize: 14,
+    noiseSigma: 0.0,
+    speed: 2,
+    seed: 2026,
+    playing: true,
+    showStar: true,
+    customStart: null, // [x0, y0] if clicked by user
+    enabled: { GD: true, NM: true, ACOR: true, PSO: true, GA: true, GPBO: true },
+    targetFevals: 0,
+    solvers: {},
+    mcRunning: false,
+    mcResults: null
+  };
+
+  // ==================== 2D Latin Hypercube Helper ====================
+  function lhs2D(rng, n) {
+    const px = Array.from({ length: n }, (_, i) => i);
+    const py = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const jx = Math.floor(rng() * (i + 1));
+      const jy = Math.floor(rng() * (i + 1));
+      [px[i], px[jx]] = [px[jx], px[i]];
+      [py[i], py[jy]] = [py[jy], py[i]];
+    }
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      pts.push([
+        DOM_LO + DOM_SPAN * ((px[i] + rng()) / n),
+        DOM_LO + DOM_SPAN * ((py[i] + rng()) / n)
+      ]);
+    }
+    return pts;
+  }
+
+  // ==================== Base Solver Wrapper (Exact FEval Accounting) ====================
+  function createBaseTracker(meta, landscape, budget, noiseSigma, rng) {
+    return {
+      id: meta.id,
+      meta,
+      fevals: 0,
+      budget,
+      bestX: NaN,
+      bestY: NaN,
+      bestObs: Infinity,
+      bestTrueErr: Infinity,
+      hitFeval: null,
+      trapped: false,
+      history: [],     // bestTrueErr at each feval 1..fevals
+      trail: [],       // visited or best trajectory points for visualization
+      displayPts: [],  // active population / simplex / archive points
+      extraViz: null,
+      evalPoint(x, y) {
+        if (this.fevals >= this.budget) return Infinity;
+        const cx = clamp(x, DOM_LO, DOM_HI);
+        const cy = clamp(y, DOM_LO, DOM_HI);
+        const trueVal = landscape.evalTrue(cx, cy);
+        const noisyVal = trueVal + (noiseSigma > 0 ? noiseSigma * randn(rng) : 0.0);
+        this.fevals++;
+        if (noisyVal < this.bestObs) {
+          this.bestObs = noisyVal;
+          this.bestX = cx;
+          this.bestY = cy;
+          this.bestTrueErr = trueVal;
+        }
+        // Always record the true quality of the best point found so far (monotone non-increasing when noiseless)
+        const curErr = Number.isFinite(this.bestTrueErr) ? this.bestTrueErr : trueVal;
+        const prev = this.history.length > 0 ? this.history[this.history.length - 1] : Infinity;
+        this.history.push(noiseSigma === 0 ? Math.min(prev, curErr) : curErr);
+        if (this.hitFeval === null && Math.hypot(cx - landscape.xStar, cy - landscape.yStar) <= landscape.hitRadius) {
+          this.hitFeval = this.fevals;
+        }
+        return noisyVal;
+      }
+    };
+  }
+
+  // ==================== 1. Finite-Difference Gradient Descent (with Momentum & Step Decay) ====================
+  function makeGDSolver(meta, landscape, budget, popSize, noiseSigma, seed, startXY) {
+    const rng = makeRng(seed + 101);
+    const tr = createBaseTracker(meta, landscape, budget, noiseSigma, rng);
+    let x = startXY[0], y = startXY[1];
+    let vx = 0.0, vy = 0.0;
+    let lr = 0.36;
+    const h = 0.035;
+    let phase = 0; // 0: eval center, 1: eval x+h, 2: eval y+h
+    let f0 = 0, fx = 0, fy = 0;
+    let prevCenterF = Infinity;
+    let stallCount = 0;
+    tr.trail.push([x, y]);
+    tr.displayPts = [[x, y]];
+
+    tr.stepEval = function() {
+      if (tr.fevals >= budget) return;
+      if (phase === 0) {
+        f0 = tr.evalPoint(x, y);
+        if (f0 >= prevCenterF - 1e-4) {
+          lr *= 0.72;
+          vx *= 0.3; vy *= 0.3;
+          stallCount++;
+        } else {
+          stallCount = Math.max(0, stallCount - 1);
+        }
+        prevCenterF = Math.min(prevCenterF, f0);
+        phase = 1;
+      } else if (phase === 1) {
+        fx = tr.evalPoint(clamp(x + h, DOM_LO, DOM_HI), y);
+        phase = 2;
+      } else {
+        fy = tr.evalPoint(x, clamp(y + h, DOM_LO, DOM_HI));
+        const gx = (fx - f0) / h;
+        const gy = (fy - f0) / h;
+        const gnorm = Math.hypot(gx, gy);
+        if (gnorm > 1e-8 && lr > 0.004) {
+          // Normalized gradient step + momentum prevents exploding out of steep walls
+          const scale = lr / Math.max(gnorm, 1.2);
+          vx = 0.45 * vx - scale * gx;
+          vy = 0.45 * vy - scale * gy;
+          x = clamp(x + vx, DOM_LO, DOM_HI);
+          y = clamp(y + vy, DOM_LO, DOM_HI);
+          tr.trail.push([x, y]);
+        } else {
+          stallCount += 2;
+        }
+        if ((lr < 0.015 || stallCount >= 5) && tr.hitFeval === null) {
+          tr.trapped = true;
+          // Gentle micro-probe around current pit bottom so remaining budget stays recorded cleanly
+          x = clamp(tr.bestX + 0.008 * randn(rng), DOM_LO, DOM_HI);
+          y = clamp(tr.bestY + 0.008 * randn(rng), DOM_LO, DOM_HI);
+        }
+        tr.displayPts = [[tr.trapped ? tr.bestX : x, tr.trapped ? tr.bestY : y]];
+        phase = 0;
+      }
+    };
+    return tr;
+  }
+
+  // ==================== 2. Nelder-Mead Simplex (Exact 2D Flipping/Shrinking Triangle) ====================
+  function makeNMSolver(meta, landscape, budget, popSize, noiseSigma, seed, startXY) {
+    const rng = makeRng(seed + 202);
+    const tr = createBaseTracker(meta, landscape, budget, noiseSigma, rng);
+    const s0 = 0.78;
+    let verts = [
+      { x: clamp(startXY[0], DOM_LO, DOM_HI), y: clamp(startXY[1], DOM_LO, DOM_HI), f: Infinity },
+      { x: clamp(startXY[0] + s0, DOM_LO, DOM_HI), y: clamp(startXY[1] + 0.15 * s0, DOM_LO, DOM_HI), f: Infinity },
+      { x: clamp(startXY[0] + 0.2 * s0, DOM_LO, DOM_HI), y: clamp(startXY[1] + s0, DOM_LO, DOM_HI), f: Infinity }
+    ];
+    let initIdx = 0;
+    let stage = "init";
+    let cx = 0, cy = 0, xr = 0, yr = 0, fr = 0;
+    let shrinkIdx = 1;
+
+    function syncViz() {
+      tr.displayPts = verts.map(v => [v.x, v.y]);
+      tr.extraViz = { type: "simplex", poly: verts.map(v => [v.x, v.y]) };
+      const diam = Math.hypot(verts[0].x - verts[1].x, verts[0].y - verts[1].y) +
+                   Math.hypot(verts[0].x - verts[2].x, verts[0].y - verts[2].y);
+      if (diam < 0.04 && tr.hitFeval === null) tr.trapped = true;
+    }
+
+    tr.stepEval = function() {
+      if (tr.fevals >= budget) return;
+      if (stage === "init") {
+        verts[initIdx].f = tr.evalPoint(verts[initIdx].x, verts[initIdx].y);
+        initIdx++;
+        if (initIdx === 3) {
+          verts.sort((a, b) => a.f - b.f);
+          tr.trail.push([verts[0].x, verts[0].y]);
+          stage = "reflect";
+        }
+        syncViz();
+        return;
+      }
+      if (stage === "reflect") {
+        verts.sort((a, b) => a.f - b.f);
+        tr.trail.push([verts[0].x, verts[0].y]);
+        cx = 0.5 * (verts[0].x + verts[1].x);
+        cy = 0.5 * (verts[0].y + verts[1].y);
+        xr = clamp(cx + 1.0 * (cx - verts[2].x), DOM_LO, DOM_HI);
+        yr = clamp(cy + 1.0 * (cy - verts[2].y), DOM_LO, DOM_HI);
+        fr = tr.evalPoint(xr, yr);
+        if (fr >= verts[0].f && fr < verts[1].f) {
+          verts[2] = { x: xr, y: yr, f: fr };
+          stage = "reflect";
+        } else if (fr < verts[0].f) {
+          stage = "expand";
+        } else {
+          stage = fr < verts[2].f ? "contract_out" : "contract_in";
+        }
+        syncViz();
+        return;
+      }
+      if (stage === "expand") {
+        const xe = clamp(cx + 2.0 * (xr - cx), DOM_LO, DOM_HI);
+        const ye = clamp(cy + 2.0 * (yr - cy), DOM_LO, DOM_HI);
+        const fe = tr.evalPoint(xe, ye);
+        verts[2] = fe < fr ? { x: xe, y: ye, f: fe } : { x: xr, y: yr, f: fr };
+        stage = "reflect";
+        syncViz();
+        return;
+      }
+      if (stage === "contract_out") {
+        const xc = clamp(cx + 0.5 * (xr - cx), DOM_LO, DOM_HI);
+        const yc = clamp(cy + 0.5 * (yr - cy), DOM_LO, DOM_HI);
+        const fc = tr.evalPoint(xc, yc);
+        if (fc <= fr) {
+          verts[2] = { x: xc, y: yc, f: fc };
+          stage = "reflect";
+        } else {
+          shrinkIdx = 1;
+          stage = "shrink";
+        }
+        syncViz();
+        return;
+      }
+      if (stage === "contract_in") {
+        const xc = clamp(cx + 0.5 * (verts[2].x - cx), DOM_LO, DOM_HI);
+        const yc = clamp(cy + 0.5 * (verts[2].y - cy), DOM_LO, DOM_HI);
+        const fc = tr.evalPoint(xc, yc);
+        if (fc < verts[2].f) {
+          verts[2] = { x: xc, y: yc, f: fc };
+          stage = "reflect";
+        } else {
+          shrinkIdx = 1;
+          stage = "shrink";
+        }
+        syncViz();
+        return;
+      }
+      if (stage === "shrink") {
+        verts[shrinkIdx].x = verts[0].x + 0.5 * (verts[shrinkIdx].x - verts[0].x);
+        verts[shrinkIdx].y = verts[0].y + 0.5 * (verts[shrinkIdx].y - verts[0].y);
+        verts[shrinkIdx].f = tr.evalPoint(verts[shrinkIdx].x, verts[shrinkIdx].y);
+        shrinkIdx++;
+        if (shrinkIdx >= 3) stage = "reflect";
+        syncViz();
+      }
+    };
+    return tr;
+  }
+
+  // ==================== 3. Continuous Ant Colony ACO-R (Socha & Dorigo 2008) ====================
+  function makeACORSolver(meta, landscape, budget, popSize, noiseSigma, seed) {
+    const rng = makeRng(seed + 303);
+    const tr = createBaseTracker(meta, landscape, budget, noiseSigma, rng);
+    const K = Math.max(8, popSize);
+    const q = 0.30, xi = 0.85;
+    const initPts = lhs2D(rng, K);
+    const archive = [];
+    let initIdx = 0;
+
+    const weights = [];
+    let wSum = 0;
+    for (let r = 0; r < K; r++) {
+      const w = Math.exp(-(r * r) / (2 * q * K * q * K));
+      weights.push(w);
+      wSum += w;
+    }
+    const cdf = [];
+    let acc = 0;
+    for (let r = 0; r < K; r++) {
+      acc += weights[r] / wSum;
+      cdf.push(acc);
+    }
+
+    function syncViz() {
+      tr.displayPts = archive.map(a => [a.x, a.y]);
+      const clouds = [];
+      for (let r = 0; r < Math.min(3, archive.length); r++) {
+        let sx = 0, sy = 0;
+        if (archive.length > 1) {
+          for (let e = 0; e < archive.length; e++) {
+            sx += Math.abs(archive[e].x - archive[r].x);
+            sy += Math.abs(archive[e].y - archive[r].y);
+          }
+          sx = Math.max(0.12, xi * sx / (archive.length - 1));
+          sy = Math.max(0.12, xi * sy / (archive.length - 1));
+        } else { sx = 0.8; sy = 0.8; }
+        clouds.push({ x: archive[r].x, y: archive[r].y, rx: sx, ry: sy, rank: r });
+      }
+      tr.extraViz = { type: "clouds", clouds };
+    }
+
+    tr.stepEval = function() {
+      if (tr.fevals >= budget) return;
+      if (initIdx < K) {
+        const [px, py] = initPts[initIdx++];
+        const f = tr.evalPoint(px, py);
+        archive.push({ x: px, y: py, f });
+        archive.sort((a, b) => a.f - b.f);
+        syncViz();
+        return;
+      }
+      // Roulette select leader by rank weight
+      const u = rng();
+      let idx = K - 1;
+      for (let r = 0; r < K; r++) { if (u <= cdf[r]) { idx = r; break; } }
+      const leader = archive[idx];
+      let sx = 0, sy = 0;
+      for (let e = 0; e < K; e++) {
+        sx += Math.abs(archive[e].x - leader.x);
+        sy += Math.abs(archive[e].y - leader.y);
+      }
+      sx = Math.max(0.035, xi * sx / (K - 1));
+      sy = Math.max(0.035, xi * sy / (K - 1));
+      const nx = clamp(leader.x + sx * randn(rng), DOM_LO, DOM_HI);
+      const ny = clamp(leader.y + sy * randn(rng), DOM_LO, DOM_HI);
+      const nf = tr.evalPoint(nx, ny);
+      archive.push({ x: nx, y: ny, f: nf });
+      archive.sort((a, b) => a.f - b.f);
+      archive.length = K; // Evict worst = pheromone evaporation!
+      tr.trail.push([archive[0].x, archive[0].y]);
+      syncViz();
+    };
+    return tr;
+  }
+
+  // ==================== 4. Particle Swarm Optimization (PSO) ====================
+  function makePSOSolver(meta, landscape, budget, popSize, noiseSigma, seed) {
+    const rng = makeRng(seed + 404);
+    const tr = createBaseTracker(meta, landscape, budget, noiseSigma, rng);
+    const N = Math.max(8, popSize);
+    const initPts = lhs2D(rng, N);
+    const particles = initPts.map(([x, y]) => ({
+      x, y,
+      vx: (rng() - 0.5) * 1.6,
+      vy: (rng() - 0.5) * 1.6,
+      px: x, py: y, pf: Infinity
+    }));
+    let gx = 0, gy = 0, gf = Infinity;
+    let pIdx = 0, gen = 0;
+    const maxGens = Math.max(1, Math.ceil(budget / N));
+
+    tr.stepEval = function() {
+      if (tr.fevals >= budget) return;
+      const p = particles[pIdx];
+      const f = tr.evalPoint(p.x, p.y);
+      if (f < p.pf) {
+        p.pf = f; p.px = p.x; p.py = p.y;
+        if (f < gf) { gf = f; gx = p.x; gy = p.y; tr.trail.push([gx, gy]); }
+      }
+      pIdx++;
+      if (pIdx >= N) {
+        pIdx = 0;
+        gen++;
+        const w = 0.76 - 0.38 * Math.min(1.0, gen / maxGens);
+        const c1 = 1.55, c2 = 1.65, vmax = 1.85;
+        for (let i = 0; i < N; i++) {
+          const pt = particles[i];
+          const r1x = rng(), r1y = rng(), r2x = rng(), r2y = rng();
+          pt.vx = clamp(w * pt.vx + c1 * r1x * (pt.px - pt.x) + c2 * r2x * (gx - pt.x), -vmax, vmax);
+          pt.vy = clamp(w * pt.vy + c1 * r1y * (pt.py - pt.y) + c2 * r2y * (gy - pt.y), -vmax, vmax);
+          pt.x = clamp(pt.x + pt.vx, DOM_LO, DOM_HI);
+          pt.y = clamp(pt.y + pt.vy, DOM_LO, DOM_HI);
+        }
+      }
+      tr.displayPts = particles.map(pt => [pt.x, pt.y, pt.vx, pt.vy]);
+    };
+    return tr;
+  }
+
+  // ==================== 5. Real-Coded Genetic Algorithm (GA: Tournament + BLX + Mutation) ====================
+  function makeGASolver(meta, landscape, budget, popSize, noiseSigma, seed) {
+    const rng = makeRng(seed + 505);
+    const tr = createBaseTracker(meta, landscape, budget, noiseSigma, rng);
+    const N = Math.max(8, popSize);
+    const initPts = lhs2D(rng, N);
+    let pop = initPts.map(([x, y]) => ({ x, y, f: Infinity }));
+    let evalIdx = 0;
+    let gen = 0;
+    const maxGens = Math.max(1, Math.ceil(budget / N));
+    let nextPop = null;
+
+    function breedNextGen() {
+      pop.sort((a, b) => a.f - b.f);
+      tr.trail.push([pop[0].x, pop[0].y]);
+      const elites = [{ ...pop[0] }, { ...pop[1] }];
+      const children = [];
+      const progress = Math.min(1.0, gen / maxGens);
+      const sigma = 1.05 * (1.0 - 0.72 * progress) + 0.08;
+      while (children.length < N - 2) {
+        const a1 = pop[Math.floor(rng() * N)], a2 = pop[Math.floor(rng() * N)];
+        const b1 = pop[Math.floor(rng() * N)], b2 = pop[Math.floor(rng() * N)];
+        const p1 = a1.f <= a2.f ? a1 : a2;
+        const p2 = b1.f <= b2.f ? b1 : b2;
+        const ax = -0.25 + 1.50 * rng();
+        const ay = -0.25 + 1.50 * rng();
+        let cx = clamp(ax * p1.x + (1.0 - ax) * p2.x, DOM_LO, DOM_HI);
+        let cy = clamp(ay * p1.y + (1.0 - ay) * p2.y, DOM_LO, DOM_HI);
+        if (rng() < 0.36) cx = clamp(cx + sigma * randn(rng), DOM_LO, DOM_HI);
+        if (rng() < 0.36) cy = clamp(cy + sigma * randn(rng), DOM_LO, DOM_HI);
+        // Long-range explorer mutation (7%) helps escape deceptive corners like Schwefel
+        if (rng() < 0.07) {
+          cx = DOM_LO + DOM_SPAN * rng();
+          cy = DOM_LO + DOM_SPAN * rng();
+        }
+        children.push({ x: cx, y: cy, f: Infinity });
+      }
+      return { elites, children };
+    }
+
+    tr.stepEval = function() {
+      if (tr.fevals >= budget) return;
+      if (gen === 0) {
+        pop[evalIdx].f = tr.evalPoint(pop[evalIdx].x, pop[evalIdx].y);
+        evalIdx++;
+        tr.displayPts = pop.slice(0, evalIdx).map(p => [p.x, p.y]);
+        if (evalIdx >= N) {
+          gen = 1;
+          nextPop = breedNextGen();
+          evalIdx = 0;
+        }
+        return;
+      }
+      const ch = nextPop.children[evalIdx];
+      ch.f = tr.evalPoint(ch.x, ch.y);
+      evalIdx++;
+      tr.displayPts = nextPop.elites.concat(nextPop.children.slice(0, evalIdx)).map(p => [p.x, p.y]);
+      if (evalIdx >= nextPop.children.length) {
+        pop = nextPop.elites.concat(nextPop.children);
+        gen++;
+        nextPop = breedNextGen();
+        evalIdx = 0;
+      }
+    };
+    return tr;
+  }
+
+  // ==================== 6. Gaussian Process Bayesian Optimization (Matérn 5/2 + Empirical Bayes + EI) ====================
+  function normPdf(z) { return 0.3989422804014327 * Math.exp(-0.5 * z * z); }
+  function normCdf(z) {
+    const az = Math.abs(z);
+    const t = 1.0 / (1.0 + 0.2316419 * az);
+    const poly = t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + 1.330274429 * t))));
+    const p = 1.0 - normPdf(az) * poly;
+    return z >= 0.0 ? p : 1.0 - p;
+  }
+  function matern52(x1, y1, x2, y2, invEll) {
+    const dx = (x1 - x2) * invEll, dy = (y1 - y2) * invEll;
+    const d2 = dx * dx + dy * dy;
+    const r = Math.sqrt(5.0 * d2);
+    return (1.0 + r + (5.0 / 3.0) * d2) * Math.exp(-r);
+  }
+
+  function makeGPBOSolver(meta, landscape, budget, popSize, noiseSigma, seed, fastBatchMode) {
+    const rng = makeRng(seed + 606);
+    const tr = createBaseTracker(meta, landscape, budget, noiseSigma, rng);
+    const nInit = Math.min(12, Math.max(8, Math.floor(budget * 0.12)));
+    const initPts = lhs2D(rng, nInit);
+    const samples = []; // {x, y, f}
+
+    const maxActive = fastBatchMode ? 52 : 76;
+    const nCandGlobal = fastBatchMode ? 150 : 280;
+    const nCandLocal = fastBatchMode ? 70 : 120;
+    const candidateElls = [0.70, 1.35, 2.35];
+
+    function fitCholesky(sub, ell, nugget) {
+      const m = sub.length;
+      const invEll = 1.0 / ell;
+      const L = new Float64Array(m * m);
+      for (let i = 0; i < m; i++) {
+        for (let j = 0; j <= i; j++) {
+          let sum = (i === j) ? (1.0 + nugget) : matern52(sub[i].x, sub[i].y, sub[j].x, sub[j].y, invEll);
+          const rowI = i * m, rowJ = j * m;
+          for (let k = 0; k < j; k++) sum -= L[rowI + k] * L[rowJ + k];
+          if (i === j) {
+            if (sum <= 1e-11) return null;
+            L[rowI + i] = Math.sqrt(sum);
+          } else {
+            L[rowI + j] = sum / L[rowJ + j];
+          }
+        }
+      }
+      return L;
+    }
+
+    function pickNextByEI() {
+      // Keep top half + most recent half when exceeding maxActive for sub-millisecond Cholesky
+      let sub = samples;
+      if (samples.length > maxActive) {
+        const half = Math.floor(maxActive / 2);
+        const sortedIdx = samples.map((s, idx) => ({ f: s.f, idx })).sort((a, b) => a.f - b.f);
+        const keep = new Set();
+        for (let i = 0; i < half; i++) keep.add(sortedIdx[i].idx);
+        for (let i = samples.length - 1; i >= 0 && keep.size < maxActive; i--) keep.add(i);
+        sub = Array.from(keep).map(i => samples[i]);
+      }
+      const m = sub.length;
+      let meanY = 0;
+      for (let i = 0; i < m; i++) meanY += sub[i].f;
+      meanY /= m;
+      let varY = 0;
+      for (let i = 0; i < m; i++) { const d = sub[i].f - meanY; varY += d * d; }
+      const stdY = Math.max(1e-4, Math.sqrt(varY / Math.max(1, m - 1)));
+      const yNorm = new Float64Array(m);
+      let yBestNorm = Infinity;
+      for (let i = 0; i < m; i++) {
+        yNorm[i] = (sub[i].f - meanY) / stdY;
+        if (yNorm[i] < yBestNorm) yBestNorm = yNorm[i];
+      }
+
+      const nugget = 1e-4 + Math.min(0.25, (noiseSigma * noiseSigma) / (stdY * stdY + 1e-6));
+      let bestEll = 1.35, bestL = null, bestAlpha = null, bestLogLik = -Infinity;
+      const tmpV = new Float64Array(m);
+
+      for (let eIdx = 0; eIdx < candidateElls.length; eIdx++) {
+        const ell = candidateElls[eIdx];
+        const L = fitCholesky(sub, ell, nugget);
+        if (!L) continue;
+        // Forward solve L * tmpV = yNorm
+        let logDet = 0, quad = 0;
+        for (let i = 0; i < m; i++) {
+          let s = yNorm[i];
+          const row = i * m;
+          for (let k = 0; k < i; k++) s -= L[row + k] * tmpV[k];
+          const diag = L[row + i];
+          tmpV[i] = s / diag;
+          quad += tmpV[i] * tmpV[i];
+          logDet += Math.log(diag);
+        }
+        const logLik = -0.5 * quad - logDet;
+        if (logLik > bestLogLik) {
+          bestLogLik = logLik;
+          bestEll = ell;
+          bestL = L;
+          bestAlpha = new Float64Array(m);
+          for (let i = m - 1; i >= 0; i--) {
+            let s = tmpV[i];
+            for (let k = i + 1; k < m; k++) s -= L[k * m + i] * bestAlpha[k];
+            bestAlpha[i] = s / L[i * m + i];
+          }
+        }
+      }
+
+      if (!bestL) return [DOM_LO + DOM_SPAN * rng(), DOM_LO + DOM_SPAN * rng()];
+
+      // Generate global + multi-scale local candidates around top 3 observed points
+      const top3 = samples.slice().sort((a, b) => a.f - b.f).slice(0, 3);
+      const totalCands = nCandGlobal + nCandLocal;
+      let bestEI = -1, bestCX = 0, bestCY = 0;
+      const invEll = 1.0 / bestEll;
+      const kStar = new Float64Array(m);
+      const vSolve = new Float64Array(m);
+      const xiExplore = 0.02;
+
+      for (let c = 0; c < totalCands; c++) {
+        let cx, cy;
+        if (c < nCandGlobal) {
+          cx = DOM_LO + DOM_SPAN * rng();
+          cy = DOM_LO + DOM_SPAN * rng();
+        } else {
+          const anchor = top3[c % top3.length];
+          const rad = (c % 2 === 0) ? 0.48 : 0.14;
+          cx = clamp(anchor.x + rad * randn(rng), DOM_LO, DOM_HI);
+          cy = clamp(anchor.y + rad * randn(rng), DOM_LO, DOM_HI);
+        }
+        let mu = 0;
+        for (let i = 0; i < m; i++) {
+          const kv = matern52(cx, cy, sub[i].x, sub[i].y, invEll);
+          kStar[i] = kv;
+          mu += kv * bestAlpha[i];
+        }
+        let vNorm2 = 0;
+        for (let i = 0; i < m; i++) {
+          let s = kStar[i];
+          const row = i * m;
+          for (let k = 0; k < i; k++) s -= bestL[row + k] * vSolve[k];
+          const vi = s / bestL[row + i];
+          vSolve[i] = vi;
+          vNorm2 += vi * vi;
+        }
+        const sig = Math.sqrt(Math.max(1e-9, 1.0 - vNorm2));
+        const imp = yBestNorm - mu - xiExplore;
+        const z = imp / sig;
+        const ei = imp * normCdf(z) + sig * normPdf(z);
+        if (ei > bestEI) { bestEI = ei; bestCX = cx; bestCY = cy; }
+      }
+      return [bestCX, bestCY];
+    }
+
+    tr.stepEval = function() {
+      if (tr.fevals >= budget) return;
+      let nx, ny;
+      if (samples.length < nInit) {
+        [nx, ny] = initPts[samples.length];
+      } else {
+        [nx, ny] = pickNextByEI();
+      }
+      const nf = tr.evalPoint(nx, ny);
+      samples.push({ x: nx, y: ny, f: nf });
+      tr.displayPts = samples.map(s => [s.x, s.y]);
+      tr.extraViz = { type: "bo_latest", x: nx, y: ny };
+    };
+    return tr;
+  }
+
+  function buildAllSolvers(seed, fastBatchMode, randomStartForLocal) {
+    const L = LANDSCAPES[state.fnKey];
+    let startXY;
+    if (randomStartForLocal) {
+      const r0 = makeRng(seed + 999);
+      startXY = [DOM_LO + DOM_SPAN * r0(), DOM_LO + DOM_SPAN * r0()];
+    } else {
+      startXY = state.customStart ? state.customStart.slice() : L.defaultStart.slice();
+    }
+    const map = {};
+    ALGO_META.forEach(meta => {
+      if (meta.id === "GD")   map.GD   = makeGDSolver(meta, L, state.budget, state.popSize, state.noiseSigma, seed, startXY);
+      if (meta.id === "NM")   map.NM   = makeNMSolver(meta, L, state.budget, state.popSize, state.noiseSigma, seed, startXY);
+      if (meta.id === "ACOR") map.ACOR = makeACORSolver(meta, L, state.budget, state.popSize, state.noiseSigma, seed);
+      if (meta.id === "PSO")  map.PSO  = makePSOSolver(meta, L, state.budget, state.popSize, state.noiseSigma, seed);
+      if (meta.id === "GA")   map.GA   = makeGASolver(meta, L, state.budget, state.popSize, state.noiseSigma, seed);
+      if (meta.id === "GPBO") map.GPBO = makeGPBOSolver(meta, L, state.budget, state.popSize, state.noiseSigma, seed, fastBatchMode);
+    });
+    return { solvers: map, startXY };
+  }
+
+  // ==================== Offscreen Terrain Heatmap + Isoline Renderer ====================
+  const mapCanvas = document.getElementById("mapCanvas");
+  const mapCtx = mapCanvas.getContext("2d");
+  const convCanvas = document.getElementById("convCanvas");
+  const convCtx = convCanvas.getContext("2d");
+  const mcCanvas = document.getElementById("mcCanvas");
+  const mcCtx = mcCanvas.getContext("2d");
+
+  const bgOffscreen = document.createElement("canvas");
+  bgOffscreen.width = mapCanvas.width;
+  bgOffscreen.height = mapCanvas.height;
+  const bgCtx = bgOffscreen.getContext("2d");
+
+  function terrainPalette(t) {
+    // Perceptual academic colormap: deep navy (#0d2240) -> ocean teal (#1d5c78) -> sage (#64a89c) -> cream (#e3ebd4) -> warm sand (#f4d6bd)
+    const stops = [
+      [0.00, [13, 34, 64]],
+      [0.24, [29, 92, 120]],
+      [0.52, [96, 166, 155]],
+      [0.78, [222, 233, 209]],
+      [1.00, [244, 214, 189]]
+    ];
+    const c = clamp(t, 0, 1);
+    for (let i = 0; i < stops.length - 1; i++) {
+      if (c <= stops[i + 1][0]) {
+        const u = (c - stops[i][0]) / (stops[i + 1][0] - stops[i][0]);
+        return [
+          Math.round(stops[i][1][0] + u * (stops[i + 1][1][0] - stops[i][1][0])),
+          Math.round(stops[i][1][1] + u * (stops[i + 1][1][1] - stops[i][1][1])),
+          Math.round(stops[i][1][2] + u * (stops[i + 1][1][2] - stops[i][1][2]))
+        ];
+      }
+    }
+    return stops[stops.length - 1][1];
+  }
+
+  function renderTerrainCache() {
+    const W = bgOffscreen.width, H = bgOffscreen.height;
+    const L = LANDSCAPES[state.fnKey];
+    const G = 220;
+    const grid = new Float64Array((G + 1) * (G + 1));
+    let maxV = 0;
+    for (let j = 0; j <= G; j++) {
+      const y = DOM_HI - DOM_SPAN * (j / G);
+      for (let i = 0; i <= G; i++) {
+        const x = DOM_LO + DOM_SPAN * (i / G);
+        // Compress dynamic range mildly via sqrt(f) so deep valley details and subtle basins pop clearly
+        const v = Math.sqrt(Math.max(0, L.evalTrue(x, y)));
+        grid[j * (G + 1) + i] = v;
+        if (v > maxV) maxV = v;
+      }
+    }
+    maxV = Math.max(maxV, 1e-6);
+
+    const img = bgCtx.createImageData(W, H);
+    const data = img.data;
+    for (let py = 0; py < H; py++) {
+      const gy = (py / (H - 1)) * G;
+      const j0 = Math.min(G - 1, Math.floor(gy)), fy = gy - j0;
+      for (let px = 0; px < W; px++) {
+        const gx = (px / (W - 1)) * G;
+        const i0 = Math.min(G - 1, Math.floor(gx)), fx = gx - i0;
+        const v00 = grid[j0 * (G + 1) + i0];
+        const v10 = grid[j0 * (G + 1) + i0 + 1];
+        const v01 = grid[(j0 + 1) * (G + 1) + i0];
+        const v11 = grid[(j0 + 1) * (G + 1) + i0 + 1];
+        const val = (1 - fx) * (1 - fy) * v00 + fx * (1 - fy) * v10 + (1 - fx) * fy * v01 + fx * fy * v11;
+        const [r, g, b] = terrainPalette(val / maxV);
+        const idx = (py * W + px) * 4;
+        data[idx] = r; data[idx + 1] = g; data[idx + 2] = b; data[idx + 3] = 255;
+      }
+    }
+    bgCtx.putImageData(img, 0, 0);
+
+    // Marching squares contour isolines
+    bgCtx.save();
+    bgCtx.strokeStyle = "rgba(15, 23, 42, 0.22)";
+    bgCtx.lineWidth = 0.85;
+    const nLevels = 14;
+    const cellW = W / G, cellH = H / G;
+    for (let lv = 1; lv < nLevels; lv++) {
+      const th = maxV * (lv / nLevels);
+      bgCtx.beginPath();
+      for (let j = 0; j < G; j++) {
+        for (let i = 0; i < G; i++) {
+          const a = grid[j * (G + 1) + i];
+          const b = grid[j * (G + 1) + i + 1];
+          const c = grid[(j + 1) * (G + 1) + i + 1];
+          const d = grid[(j + 1) * (G + 1) + i];
+          const code = (a >= th ? 8 : 0) | (b >= th ? 4 : 0) | (c >= th ? 2 : 0) | (d >= th ? 1 : 0);
+          if (code === 0 || code === 15) continue;
+          const x0 = i * cellW, y0 = j * cellH;
+          const top    = [x0 + cellW * ((th - a) / ((b - a) || 1e-9)), y0];
+          const right  = [x0 + cellW, y0 + cellH * ((th - b) / ((c - b) || 1e-9))];
+          const bottom = [x0 + cellW * ((th - d) / ((c - d) || 1e-9)), y0 + cellH];
+          const left   = [x0, y0 + cellH * ((th - a) / ((d - a) || 1e-9))];
+          const seg = (p1, p2) => { bgCtx.moveTo(p1[0], p1[1]); bgCtx.lineTo(p2[0], p2[1]); };
+          if (code === 1 || code === 14) seg(left, bottom);
+          else if (code === 2 || code === 13) seg(bottom, right);
+          else if (code === 3 || code === 12) seg(left, right);
+          else if (code === 4 || code === 11) seg(top, right);
+          else if (code === 5) { seg(left, top); seg(bottom, right); }
+          else if (code === 6 || code === 9) seg(top, bottom);
+          else if (code === 7 || code === 8) seg(left, top);
+          else if (code === 10) { seg(top, right); seg(left, bottom); }
+        }
+      }
+      bgCtx.stroke();
+    }
+
+    // Subtle coordinate grid & axis ticks
+    bgCtx.strokeStyle = "rgba(255,255,255,0.22)";
+    bgCtx.lineWidth = 0.8;
+    bgCtx.fillStyle = "rgba(255,255,255,0.86)";
+    bgCtx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    for (let v = -4; v <= 4; v += 2) {
+      const px = ((v - DOM_LO) / DOM_SPAN) * W;
+      const py = ((DOM_HI - v) / DOM_SPAN) * H;
+      bgCtx.beginPath(); bgCtx.moveTo(px, 0); bgCtx.lineTo(px, H); bgCtx.stroke();
+      bgCtx.beginPath(); bgCtx.moveTo(0, py); bgCtx.lineTo(W, py); bgCtx.stroke();
+      bgCtx.fillText(String(v), px + 3, H - 6);
+      if (v !== -4) bgCtx.fillText(String(v), 5, py - 4);
+    }
+    bgCtx.restore();
+  }
+
+  function worldToCanvas(x, y) {
+    return [
+      ((x - DOM_LO) / DOM_SPAN) * mapCanvas.width,
+      ((DOM_HI - y) / DOM_SPAN) * mapCanvas.height
+    ];
+  }
+  function canvasToWorld(px, py) {
+    return [
+      DOM_LO + (px / mapCanvas.width) * DOM_SPAN,
+      DOM_HI - (py / mapCanvas.height) * DOM_SPAN
+    ];
+  }
+
+  function drawStar(ctx, cx, cy, spikes, outerR, innerR, fill, stroke) {
+    let rot = (Math.PI / 2) * 3;
+    const step = Math.PI / spikes;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - outerR);
+    for (let i = 0; i < spikes; i++) {
+      ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+      rot += step;
+      ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+      rot += step;
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+
+  function drawMarker(ctx, shape, px, py, r, color, isBest) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = isBest ? 2.2 : 1.5;
+    ctx.beginPath();
+    if (shape === "circle" || shape === "arrow") {
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+    } else if (shape === "square") {
+      ctx.rect(px - r * 0.9, py - r * 0.9, r * 1.8, r * 1.8);
+    } else if (shape === "diamond") {
+      ctx.moveTo(px, py - r * 1.25);
+      ctx.lineTo(px + r * 1.25, py);
+      ctx.lineTo(px, py + r * 1.25);
+      ctx.lineTo(px - r * 1.25, py);
+      ctx.closePath();
+    } else if (shape === "triangle") {
+      ctx.moveTo(px, py - r * 1.25);
+      ctx.lineTo(px + r * 1.15, py + r * 0.95);
+      ctx.lineTo(px - r * 1.15, py + r * 0.95);
+      ctx.closePath();
+    } else if (shape === "star") {
+      ctx.restore();
+      drawStar(ctx, px, py, 4, r * 1.38, r * 0.62, color, "#ffffff");
+      return;
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArena() {
+    const W = mapCanvas.width, H = mapCanvas.height;
+    mapCtx.drawImage(bgOffscreen, 0, 0);
+    const L = LANDSCAPES[state.fnKey];
+
+    // Draw local start marker (x0, y0)
+    const startXY = state.customStart || L.defaultStart;
+    const [sx0, sy0] = worldToCanvas(startXY[0], startXY[1]);
+    if (state.enabled.GD || state.enabled.NM) {
+      mapCtx.save();
+      mapCtx.strokeStyle = "#ffffff";
+      mapCtx.lineWidth = 2.2;
+      mapCtx.beginPath();
+      mapCtx.arc(sx0, sy0, 7, 0, Math.PI * 2);
+      mapCtx.stroke();
+      mapCtx.strokeStyle = "#C1121F";
+      mapCtx.lineWidth = 1.6;
+      mapCtx.beginPath();
+      mapCtx.moveTo(sx0 - 9, sy0); mapCtx.lineTo(sx0 + 9, sy0);
+      mapCtx.moveTo(sx0, sy0 - 9); mapCtx.lineTo(sx0, sy0 + 9);
+      mapCtx.stroke();
+      mapCtx.fillStyle = "rgba(15,23,42,0.84)";
+      const lx = sx0 > W - 80 ? sx0 - 58 : sx0 - 26;
+      const ly = sy0 > H - 30 ? sy0 - 24 : sy0 + 11;
+      mapCtx.fillRect(lx, ly, 52, 16);
+      mapCtx.fillStyle = "#ffffff";
+      mapCtx.font = "bold 10.5px sans-serif";
+      mapCtx.fillText("局部起点", lx + 5, ly + 11.5);
+      mapCtx.restore();
+    }
+
+    // Draw True Global Optimum Gold Star
+    if (state.showStar) {
+      const [gx, gy] = worldToCanvas(L.xStar, L.yStar);
+      mapCtx.save();
+      mapCtx.strokeStyle = "rgba(250, 204, 21, 0.75)";
+      mapCtx.lineWidth = 2.0;
+      mapCtx.setLineDash([4, 3]);
+      const radPx = (L.hitRadius / DOM_SPAN) * W;
+      mapCtx.beginPath();
+      mapCtx.arc(gx, gy, radPx, 0, Math.PI * 2);
+      mapCtx.stroke();
+      mapCtx.setLineDash([]);
+      drawStar(mapCtx, gx, gy, 5, 11.5, 5.2, "#FACC15", "#111827");
+      mapCtx.restore();
+    }
+
+    // Draw each enabled algorithm's overlay, particles, trail, and best point
+    ALGO_META.forEach(meta => {
+      if (!state.enabled[meta.id]) return;
+      const s = state.solvers[meta.id];
+      if (!s) return;
+
+      // Extra algorithm-specific geometry
+      if (s.extraViz) {
+        mapCtx.save();
+        if (s.extraViz.type === "simplex") {
+          const poly = s.extraViz.poly.map(([x, y]) => worldToCanvas(x, y));
+          mapCtx.beginPath();
+          mapCtx.moveTo(poly[0][0], poly[0][1]);
+          mapCtx.lineTo(poly[1][0], poly[1][1]);
+          mapCtx.lineTo(poly[2][0], poly[2][1]);
+          mapCtx.closePath();
+          mapCtx.fillStyle = "rgba(217, 119, 6, 0.22)";
+          mapCtx.fill();
+          mapCtx.strokeStyle = "#FBBF24";
+          mapCtx.lineWidth = 2.2;
+          mapCtx.stroke();
+        } else if (s.extraViz.type === "clouds") {
+          s.extraViz.clouds.forEach(cl => {
+            const [cx, cy] = worldToCanvas(cl.x, cl.y);
+            const rx = Math.min(180, (cl.rx / DOM_SPAN) * W);
+            const ry = Math.min(180, (cl.ry / DOM_SPAN) * H);
+            mapCtx.beginPath();
+            mapCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            mapCtx.fillStyle = cl.rank === 0 ? "rgba(13, 148, 136, 0.16)" : "rgba(13, 148, 136, 0.08)";
+            mapCtx.fill();
+            mapCtx.strokeStyle = "rgba(204, 251, 241, 0.72)";
+            mapCtx.lineWidth = cl.rank === 0 ? 1.5 : 1.0;
+            mapCtx.setLineDash([3, 3]);
+            mapCtx.stroke();
+          });
+        } else if (s.extraViz.type === "bo_latest") {
+          const [bx, by] = worldToCanvas(s.extraViz.x, s.extraViz.y);
+          mapCtx.strokeStyle = "#DDD6FE";
+          mapCtx.lineWidth = 2.0;
+          mapCtx.beginPath();
+          mapCtx.arc(bx, by, 12, 0, Math.PI * 2);
+          mapCtx.stroke();
+        }
+        mapCtx.restore();
+      }
+
+      // Draw trajectory trail for GD / NM / best leader trace
+      if (s.trail.length > 1 && (meta.id === "GD" || meta.id === "NM")) {
+        mapCtx.save();
+        mapCtx.beginPath();
+        s.trail.forEach(([tx, ty], idx) => {
+          const [px, py] = worldToCanvas(tx, ty);
+          if (idx === 0) mapCtx.moveTo(px, py); else mapCtx.lineTo(px, py);
+        });
+        mapCtx.strokeStyle = "#ffffff";
+        mapCtx.lineWidth = 3.6;
+        mapCtx.stroke();
+        mapCtx.strokeStyle = meta.color;
+        mapCtx.lineWidth = 2.1;
+        mapCtx.stroke();
+        mapCtx.restore();
+      }
+
+      // Draw active sample/population points
+      const pts = s.displayPts;
+      // For GP-BO, keep earlier points smaller so newest queries & best star stand out
+      const startDraw = meta.id === "GPBO" ? Math.max(0, pts.length - 45) : 0;
+      for (let i = startDraw; i < pts.length; i++) {
+        const pt = pts[i];
+        const [px, py] = worldToCanvas(pt[0], pt[1]);
+        if (meta.id === "PSO" && pt.length >= 4) {
+          // Velocity tail
+          const vxPx = (pt[2] / DOM_SPAN) * W * 0.35;
+          const vyPx = -(pt[3] / DOM_SPAN) * H * 0.35;
+          mapCtx.save();
+          mapCtx.strokeStyle = "rgba(255,255,255,0.75)";
+          mapCtx.lineWidth = 1.6;
+          mapCtx.beginPath();
+          mapCtx.moveTo(px, py);
+          mapCtx.lineTo(px - vxPx, py - vyPx);
+          mapCtx.stroke();
+          mapCtx.restore();
+        }
+        const rad = meta.id === "GPBO" ? 3.6 : 4.5;
+        drawMarker(mapCtx, meta.shape, px, py, rad, meta.color, false);
+      }
+
+      // Highlight algorithm's best-so-far point with a bold halo badge
+      if (Number.isFinite(s.bestX)) {
+        const [bx, by] = worldToCanvas(s.bestX, s.bestY);
+        mapCtx.save();
+        mapCtx.beginPath();
+        mapCtx.arc(bx, by, 9.2, 0, Math.PI * 2);
+        mapCtx.strokeStyle = "#ffffff";
+        mapCtx.lineWidth = 2.5;
+        mapCtx.stroke();
+        mapCtx.restore();
+        drawMarker(mapCtx, meta.shape, bx, by, 6.2, meta.color, true);
+      }
+    });
+  }
+
+  // ==================== Convergence Curve Renderer ====================
+  function drawConvergence() {
+    const W = convCanvas.width, H = convCanvas.height;
+    convCtx.clearRect(0, 0, W, H);
+    const padL = 46, padR = 14, padT = 14, padB = 28;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const logMin = -3.5, logMax = 2.0; // 10^-3.5 to 10^2
+
+    // Gridlines
+    convCtx.save();
+    convCtx.strokeStyle = "#e2e8f0";
+    convCtx.lineWidth = 1;
+    convCtx.fillStyle = "#64748b";
+    convCtx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    for (let lg = -3; lg <= 2; lg++) {
+      const y = padT + ph * (1 - (lg - logMin) / (logMax - logMin));
+      convCtx.beginPath(); convCtx.moveTo(padL, y); convCtx.lineTo(W - padR, y); convCtx.stroke();
+      convCtx.fillText("1e" + lg, 6, y + 4);
+    }
+    const xTicks = 5;
+    for (let k = 0; k <= xTicks; k++) {
+      const fe = Math.round((state.budget * k) / xTicks);
+      const x = padL + pw * (k / xTicks);
+      convCtx.beginPath(); convCtx.moveTo(x, padT); convCtx.lineTo(x, H - padB); convCtx.stroke();
+      convCtx.fillText(String(fe), x - 8, H - 9);
+    }
+
+    // Target basin threshold line
+    const hitY = padT + ph * (1 - (-1.0 - logMin) / (logMax - logMin));
+    convCtx.strokeStyle = "rgba(22, 163, 74, 0.55)";
+    convCtx.setLineDash([4, 4]);
+    convCtx.beginPath(); convCtx.moveTo(padL, hitY); convCtx.lineTo(W - padR, hitY); convCtx.stroke();
+    convCtx.setLineDash([]);
+    convCtx.fillStyle = "#15803d";
+    convCtx.font = "10.5px sans-serif";
+    convCtx.fillText("全局收敛阈值 (0.1)", W - padR - 98, hitY - 4);
+
+    // Curves
+    ALGO_META.forEach(meta => {
+      if (!state.enabled[meta.id]) return;
+      const s = state.solvers[meta.id];
+      if (!s || s.history.length === 0) return;
+      convCtx.beginPath();
+      convCtx.strokeStyle = meta.color;
+      convCtx.lineWidth = 2.2;
+      for (let i = 0; i < s.history.length; i++) {
+        const x = padL + pw * ((i + 1) / state.budget);
+        const lg = clamp(Math.log10(Math.max(1e-4, s.history[i])), logMin, logMax);
+        const y = padT + ph * (1 - (lg - logMin) / (logMax - logMin));
+        if (i === 0) convCtx.moveTo(x, y); else convCtx.lineTo(x, y);
+      }
+      convCtx.stroke();
+    });
+    convCtx.restore();
+  }
+
+  // ==================== Leaderboard Updater ====================
+  function updateLeaderboard() {
+    const L = LANDSCAPES[state.fnKey];
+    const rows = ALGO_META.filter(m => state.enabled[m.id]).map(meta => {
+      const s = state.solvers[meta.id];
+      const dist = Number.isFinite(s.bestX) ? Math.hypot(s.bestX - L.xStar, s.bestY - L.yStar) : Infinity;
+      return { meta, s, err: s.bestTrueErr, dist };
+    });
+    rows.sort((a, b) => a.err - b.err);
+
+    const tbody = document.getElementById("rankTbody");
+    tbody.innerHTML = rows.map(({ meta, s, err, dist }) => {
+      let badge = '<span class="status-tag tag-run">探索中</span>';
+      if (s.hitFeval !== null || dist <= L.hitRadius) {
+        badge = `<span class="status-tag tag-win">命中全局 (#${s.hitFeval || s.fevals})</span>`;
+      } else if (s.trapped || (s.fevals >= state.budget && dist > L.hitRadius)) {
+        badge = '<span class="status-tag tag-trap">困于局部最优</span>';
+      }
+      const errStr = Number.isFinite(err) ? (err < 0.001 ? err.toExponential(2) : err.toFixed(3)) : "--";
+      const distStr = Number.isFinite(dist) ? dist.toFixed(2) : "--";
+      return `<tr>
+        <td class="algo-cell"><span class="dot-swatch" style="background:${meta.color};margin-right:5px;"></span>${meta.name}</td>
+        <td>${s.fevals}</td>
+        <td>${errStr}</td>
+        <td>${distStr}</td>
+        <td>${badge}</td>
+      </tr>`;
+    }).join("");
+
+    document.getElementById("fevalClock").textContent = `评估进度 FEvals: ${state.targetFevals} / ${state.budget}`;
+  }
+
+  // ==================== 30-Seed Monte Carlo Benchmark ====================
+  function drawMCChart(results, doneSeeds, totalSeeds) {
+    const W = mcCanvas.width, H = mcCanvas.height;
+    mcCtx.clearRect(0, 0, W, H);
+    if (!results) {
+      mcCtx.fillStyle = "#94a3b8";
+      mcCtx.font = "12.5px sans-serif";
+      mcCtx.textAlign = "center";
+      mcCtx.fillText("点击上方“跑 30 次独立实验统计胜率”查看各算法全局命中率对比", W / 2, H / 2);
+      return;
+    }
+    const padL = 108, padR = 128, padT = 10, padB = 18;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const active = ALGO_META.filter(m => results[m.id]);
+    const rowH = ph / Math.max(1, active.length);
+
+    mcCtx.save();
+    mcCtx.font = "11.5px sans-serif";
+    active.forEach((meta, idx) => {
+      const r = results[meta.id];
+      const rate = (100 * r.hits) / Math.max(1, doneSeeds);
+      const meanErr = r.errSum / Math.max(1, doneSeeds);
+      const yMid = padT + rowH * (idx + 0.5);
+      const bh = Math.min(18, rowH * 0.64);
+
+      mcCtx.fillStyle = "#1e293b";
+      mcCtx.textAlign = "right";
+      mcCtx.font = "bold 11.6px sans-serif";
+      mcCtx.fillText(meta.name, padL - 8, yMid + 4);
+
+      // Background track
+      mcCtx.fillStyle = "#f1f5f9";
+      mcCtx.fillRect(padL, yMid - bh / 2, pw, bh);
+      // Hit rate bar
+      mcCtx.fillStyle = meta.color;
+      mcCtx.fillRect(padL, yMid - bh / 2, Math.max(2, pw * (rate / 100)), bh);
+
+      mcCtx.fillStyle = "#0f172a";
+      mcCtx.textAlign = "left";
+      mcCtx.font = "11.2px ui-monospace, SFMono-Regular, Menlo, monospace";
+      mcCtx.fillText(`${rate.toFixed(0)}% 命中 | 均差 ${meanErr.toFixed(2)}`, padL + pw + 7, yMid + 4);
+    });
+    mcCtx.restore();
+  }
+
+  function startMonteCarlo() {
+    if (state.mcRunning) return;
+    state.mcRunning = true;
+    const totalSeeds = 30;
+    let cur = 0;
+    const stats = {};
+    ALGO_META.forEach(m => {
+      if (state.enabled[m.id]) stats[m.id] = { hits: 0, errSum: 0 };
+    });
+    const statusEl = document.getElementById("mcStatusText");
+    const btn = document.getElementById("btnRunMC");
+    btn.disabled = true;
+
+    function runChunk() {
+      const chunkEnd = Math.min(totalSeeds, cur + 1);
+      for (; cur < chunkEnd; cur++) {
+        const seed = 5000 + cur * 37;
+        const { solvers } = buildAllSolvers(seed, true, true);
+        ALGO_META.forEach(m => {
+          if (!stats[m.id]) return;
+          const s = solvers[m.id];
+          while (s.fevals < state.budget) s.stepEval();
+          if (s.hitFeval !== null) stats[m.id].hits++;
+          stats[m.id].errSum += s.bestTrueErr;
+        });
+      }
+      statusEl.innerHTML = cur < totalSeeds
+        ? `正在并行统计独立随机实验：已完成 <strong>${cur} / ${totalSeeds}</strong> 组随机种子（每组均随机打乱起点与初始种群）...`
+        : `已完成 <strong>${totalSeeds} 组独立随机种子</strong>统计（地形：${LANDSCAPES[state.fnKey].name}，预算：${state.budget} 次评估）：条形长度代表成功跳出所有局部最优、命中全局最优盆地的胜率。`;
+      state.mcResults = stats;
+      drawMCChart(stats, cur, totalSeeds);
+      if (cur < totalSeeds) {
+        requestAnimationFrame(runChunk);
+      } else {
+        state.mcRunning = false;
+        btn.disabled = false;
+      }
+    }
+    requestAnimationFrame(runChunk);
+  }
+
+  // ==================== Reset & Animation Loop ====================
+  function resetRace(newSeed) {
+    if (typeof newSeed === "number") state.seed = newSeed;
+    const { solvers } = buildAllSolvers(state.seed, false, false);
+    state.solvers = solvers;
+    state.targetFevals = 0;
+    document.getElementById("seedTag").textContent = `当前随机种子 Seed #${state.seed}`;
+    const L = LANDSCAPES[state.fnKey];
+    document.getElementById("fnSummaryText").textContent = L.shortDesc;
+    document.getElementById("eqBox").innerHTML = L.eqHtml;
+    // Step 3 initial evaluations immediately so particles appear on frame 0
+    advanceBy(3);
+  }
+
+  function advanceBy(deltaFevals) {
+    state.targetFevals = Math.min(state.budget, state.targetFevals + deltaFevals);
+    ALGO_META.forEach(meta => {
+      if (!state.enabled[meta.id]) return;
+      const s = state.solvers[meta.id];
+      while (s.fevals < state.targetFevals) s.stepEval();
+    });
+    drawArena();
+    drawConvergence();
+    updateLeaderboard();
+  }
+
+  let frameCounter = 0;
+  function tick() {
+    if (state.playing && state.targetFevals < state.budget) {
+      frameCounter++;
+      // Smooth pacing: speed=1 -> +1 every 2 frames; speed=2 -> +2/frame; speed=6 -> +8/frame
+      if (state.speed === 1) {
+        if (frameCounter % 2 === 0) advanceBy(1);
+      } else {
+        advanceBy(state.speed);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ==================== UI Event Bindings ====================
+  document.getElementById("landscapeBtns").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-fn]");
+    if (!btn) return;
+    document.querySelectorAll("#landscapeBtns button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.fnKey = btn.dataset.fn;
+    state.customStart = null;
+    state.mcResults = null;
+    drawMCChart(null, 0, 30);
+    renderTerrainCache();
+    state.playing = true;
+    document.getElementById("btnPlay").textContent = "暂停";
+    resetRace(state.seed);
+  });
+
+  document.getElementById("algoChips").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-algo]");
+    if (!btn) return;
+    const id = btn.dataset.algo;
+    state.enabled[id] = !state.enabled[id];
+    btn.classList.toggle("on", state.enabled[id]);
+    if (state.enabled[id]) {
+      const s = state.solvers[id];
+      while (s && s.fevals < state.targetFevals) s.stepEval();
+    }
+    drawArena();
+    drawConvergence();
+    updateLeaderboard();
+  });
+
+  document.getElementById("btnFocusLocalVsSwarm").addEventListener("click", () => {
+    ALGO_META.forEach(m => { state.enabled[m.id] = (m.id === "GD" || m.id === "PSO"); });
+    document.querySelectorAll("#algoChips button[data-algo]").forEach(b => {
+      b.classList.toggle("on", state.enabled[b.dataset.algo]);
+    });
+    resetRace(state.seed);
+    state.playing = true;
+    document.getElementById("btnPlay").textContent = "暂停";
+  });
+
+  document.getElementById("btnFocusAll").addEventListener("click", () => {
+    ALGO_META.forEach(m => { state.enabled[m.id] = true; });
+    document.querySelectorAll("#algoChips button[data-algo]").forEach(b => b.classList.add("on"));
+    ALGO_META.forEach(m => {
+      const s = state.solvers[m.id];
+      while (s && s.fevals < state.targetFevals) s.stepEval();
+    });
+    drawArena();
+    drawConvergence();
+    updateLeaderboard();
+  });
+
+  document.getElementById("btnPlay").addEventListener("click", function() {
+    if (state.targetFevals >= state.budget) {
+      resetRace(state.seed);
+      state.playing = true;
+      this.textContent = "暂停";
+      return;
+    }
+    state.playing = !state.playing;
+    this.textContent = state.playing ? "暂停" : "继续播放";
+  });
+
+  document.getElementById("btnStep").addEventListener("click", () => {
+    state.playing = false;
+    document.getElementById("btnPlay").textContent = "继续播放";
+    if (state.targetFevals >= state.budget) resetRace(state.seed);
+    else advanceBy(5);
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    const nextSeed = state.seed + 17;
+    state.playing = true;
+    document.getElementById("btnPlay").textContent = "暂停";
+    resetRace(nextSeed);
+  });
+
+  document.getElementById("btnToggleStar").addEventListener("click", function() {
+    state.showStar = !state.showStar;
+    this.classList.toggle("active", state.showStar);
+    this.textContent = state.showStar ? "全局最优 ★：显示" : "全局最优 ★：隐藏";
+    drawArena();
+  });
+
+  // Canvas click sets (x0, y0) and restarts immediately!
+  mapCanvas.addEventListener("click", e => {
+    const rect = mapCanvas.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * mapCanvas.width;
+    const py = ((e.clientY - rect.top) / rect.height) * mapCanvas.height;
+    const [wx, wy] = canvasToWorld(px, py);
+    state.customStart = [clamp(wx, DOM_LO, DOM_HI), clamp(wy, DOM_LO, DOM_HI)];
+    state.playing = true;
+    document.getElementById("btnPlay").textContent = "暂停";
+    resetRace(state.seed);
+  });
+
+  mapCanvas.addEventListener("mousemove", e => {
+    const rect = mapCanvas.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * mapCanvas.width;
+    const py = ((e.clientY - rect.top) / rect.height) * mapCanvas.height;
+    const [wx, wy] = canvasToWorld(px, py);
+    const val = LANDSCAPES[state.fnKey].evalTrue(wx, wy);
+    document.getElementById("hoverInfo").textContent =
+      `坐标 (${wx.toFixed(2)}, ${wy.toFixed(2)}) | f - f* = ${val.toFixed(2)}（点击设为 GD/NM 起点）`;
+  });
+
+  // Sliders (instant live response)
+  document.getElementById("slBudget").addEventListener("input", function() {
+    state.budget = parseInt(this.value, 10);
+    document.getElementById("valBudget").textContent = state.budget + " 次";
+    state.playing = true;
+    document.getElementById("btnPlay").textContent = "暂停";
+    resetRace(state.seed);
+  });
+  document.getElementById("slPop").addEventListener("input", function() {
+    state.popSize = parseInt(this.value, 10);
+    document.getElementById("valPop").textContent = String(state.popSize);
+    state.playing = true;
+    document.getElementById("btnPlay").textContent = "暂停";
+    resetRace(state.seed);
+  });
+  document.getElementById("slNoise").addEventListener("input", function() {
+    state.noiseSigma = parseFloat(this.value);
+    document.getElementById("valNoise").textContent =
+      state.noiseSigma === 0 ? "0.00 (光滑)" : state.noiseSigma.toFixed(2) + " (含噪)";
+    state.playing = true;
+    document.getElementById("btnPlay").textContent = "暂停";
+    resetRace(state.seed);
+  });
+  document.getElementById("slSpeed").addEventListener("input", function() {
+    state.speed = parseInt(this.value, 10);
+    const labels = { 1: "1x 慢放", 2: "2x 标准", 3: "3x 较快", 4: "4x 快速", 5: "5x 高速", 6: "6x 极速" };
+    document.getElementById("valSpeed").textContent = labels[state.speed] || (state.speed + "x");
+  });
+
+  document.getElementById("btnRunMC").addEventListener("click", startMonteCarlo);
+
+  // Boot immediately
+  renderTerrainCache();
+  drawMCChart(null, 0, 30);
+  resetRace(2026);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

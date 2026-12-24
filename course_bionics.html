@@ -61,6 +61,7 @@
     <p style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
       <a class="dl-btn" href="teaching/fluid-biomimetics/waterlily_labs.zip" download>&#8681; 一键打包下载全部实验代码 (waterlily_labs.zip)</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/student_airfoil_opt.jl" download>&#8681; 4 参数翼型 + 攻角多算法优化擂台 (student_airfoil_opt.jl)</a>
+      <a class="dl-btn" href="teaching/fluid-biomimetics/multimodal_opt_arena.html" target="_blank">&#9733; 二维多峰地形与六类优化算法性能对比交互实验</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/lift_potential_theory.html" target="_blank">&#9733; 从 NS 方程到机翼升力：势流与共形变换交互教程</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/naca4_viewer.html" target="_blank">&#9881; NACA 4 位数翼型在线交互展示 (m / p / t)</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/fish_school_emergence.html" target="_blank">&#9733; 鱼群集体涌现与势流偶极子交互实验 (200 尾鱼)</a>
@@ -115,6 +116,11 @@
           <td><a href="teaching/fluid-biomimetics/kanso_fish_school.jl" download><strong>kanso_fish_school.jl</strong></a></td>
           <td>集体涌现源码</td>
           <td>零第三方依赖纯 Julia 实现 Eva Kanso <em>PRL</em> (2018) 鱼群模型（精确 Voronoi 邻域 + 势流偶极子漂移与诱导转矩），<code>julia kanso_fish_school.jl</code> 直接运行。</td>
+        </tr>
+        <tr>
+          <td><a href="teaching/fluid-biomimetics/multimodal_opt_arena.html" target="_blank"><strong>二维多峰优化交互擂台</strong></a></td>
+          <td>第 3 讲：多峰陷阱与算法对比</td>
+          <td>零安装在线交互实验：内含 Rastrigin（81 坑）、Schwefel 远角欺骗迷宫、Ackley、倾斜 Himmelblau 四盆地与 24 谷非对称工程黑箱 5 类二维多峰地形；点击地图任意指定起点，在相同函数评估次数（FEvals）下实时对比 <code>GD</code>、<code>Nelder-Mead</code>、<code>ACO-R</code>、<code>PSO</code>、<code>GA</code> 与 <code>GP-BO</code> 的收敛轨迹、抗噪能力及 30 次独立随机种子跳坑胜率。</td>
         </tr>
         <tr>
           <td><a href="teaching/fluid-biomimetics/student_airfoil_opt.jl" download><strong>student_airfoil_opt.jl</strong></a></td>
