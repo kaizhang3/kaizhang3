@@ -60,6 +60,7 @@
 
     <p style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
       <a class="dl-btn" href="teaching/fluid-biomimetics/waterlily_labs.zip" download>&#8681; 一键打包下载全部实验代码 (waterlily_labs.zip)</a>
+      <a class="dl-btn" href="teaching/fluid-biomimetics/student_airfoil_opt.jl" download>&#8681; 4 参数翼型 + 攻角多算法优化擂台 (student_airfoil_opt.jl)</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/lift_potential_theory.html" target="_blank">&#9733; 从 NS 方程到机翼升力：势流与共形变换交互教程</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/naca4_viewer.html" target="_blank">&#9881; NACA 4 位数翼型在线交互展示 (m / p / t)</a>
       <a class="dl-btn" href="teaching/fluid-biomimetics/fish_school_emergence.html" target="_blank">&#9733; 鱼群集体涌现与势流偶极子交互实验 (200 尾鱼)</a>
@@ -116,9 +117,14 @@
           <td>零第三方依赖纯 Julia 实现 Eva Kanso <em>PRL</em> (2018) 鱼群模型（精确 Voronoi 邻域 + 势流偶极子漂移与诱导转矩），<code>julia kanso_fish_school.jl</code> 直接运行。</td>
         </tr>
         <tr>
+          <td><a href="teaching/fluid-biomimetics/student_airfoil_opt.jl" download><strong>student_airfoil_opt.jl</strong></a></td>
+          <td>第 3 讲：仿生与代理优化</td>
+          <td>课堂一键多算法擂台（纯标准库免额外装包）：在 4 参数空间 <code>[m, p, t, α]</code> 与硬上限 50 次 WaterLily 评估预算下，同台比拼 <code>Random</code>、有限差分梯度 (<code>FD-GD</code>)、蚁群 (<code>ACO-R</code>)、粒子群 (<code>PSO</code>)、遗传算法 (<code>GA</code>) 与高斯过程贝叶斯代理 (<code>GP-BO</code>)，自动完成 <code>L=32</code> 复核并输出三合一对比图。</td>
+        </tr>
+        <tr>
           <td><a href="teaching/fluid-biomimetics/optimize_lab.jl" download><strong>optimize_lab.jl</strong></a></td>
-          <td>第 3 讲：优化算法</td>
-          <td>复用 <code>evaluate_airfoil(x)</code> 黑盒接口，用随机搜索 / Nelder-Mead 自动寻优并与第 1 讲人工调参 PK。</td>
+          <td>第 3 讲：基础无导数示例</td>
+          <td>固定 <code>α=15°</code> 三参数入门示例：复用 <code>evaluate_airfoil(x)</code> 黑盒接口，用随机搜索 / Nelder-Mead 单纯形自动寻优并与第 1 讲人工调参 PK。</td>
         </tr>
         <tr>
           <td><a href="teaching/fluid-biomimetics/setup_checklist.md" download><strong>setup_checklist.md</strong></a></td>
@@ -274,6 +280,52 @@ sweep_fish([0.5, 1.0, 1.5, 2.0])</pre>
           <td><code>f* ≥ 1.5</code>（<code>c/U &gt; 1.8</code>）</td>
           <td>净推力（<code>Ct &gt; 0</code>）</td>
           <td>尾尖脱落清晰<strong>反卡门涡街</strong>，时均流场出现向后喷射的<strong>红色推力射流</strong>（<code>ū/U &gt; 1</code>），鱼获得加速推力。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4 id="opt4param" style="margin-top:26px;font-size:16px;font-weight:700;color:var(--accent-crimson,#9E1B1E);">第 3 讲 / 仿生与代理优化课堂实验：4 参数翼型形状 + 攻角多算法一键 PK</h4>
+    <p style="margin-top:6px;">
+      在同时放开翼型几何与来流攻角的四维连续空间 <code>x = [m, p, t, α]</code>（<code>m ∈ [0, 0.15]</code>，<code>p ∈ [0.15, 0.80]</code>，<code>t ∈ [0.08, 0.22]</code>，<code>α ∈ [2°, 20°]</code>）中，限定每种算法<strong>最多只能调用 50 次</strong>快速网格（<code>L=24</code>）WaterLily 评估，随后统一用标准网格（<code>L=32</code>）复核排名并自动保存三合一对比汇总图 <code>class_4param_pk.png</code>。将 <code>student_airfoil_opt.jl</code> 与 <code>FoilLab.jl</code> 放同一英文目录，启动 <code>julia -t auto</code> 后运行：
+    </p>
+    <div class="code-box">
+      <button class="copy-btn" onclick="copyCode(this)">复制</button>
+<pre>include("student_airfoil_opt.jl")
+
+# 1. 一键运行 6 类算法 50 次 CFD 预算同台擂台赛（试试把 seed 改成你的学号后四位！）
+#    同台对比：Random | FD-GD (有限差分梯度) | ACO-R (蚁群) | PSO (粒子群) | GA (遗传) | GP-BO (贝叶斯代理)
+run_classroom_pk(budget=50, seed=2026)
+
+# 2. 进阶实验：单独调试某一算法超参数（例如在 50 次预算下测试 PSO 种群大小或 GP-BO 初始样本数）
+tr_pso = opt_pso(budget=50, seed=2026, n_p=10, c1=1.5, c2=1.7)
+tr_bo  = opt_gp_bo(budget=50, seed=2026, n_init=12, batch_size=4)</pre>
+    </div>
+    <p style="margin-top:8px;font-size:13.5px;color:var(--ink-muted);">
+      <strong>也可在终端直接单行启动：</strong><code>julia -t auto student_airfoil_opt.jl</code>（开启多线程后全套 6 种算法 + <code>L=32</code> 流场复核与出图总耗时约 20&ndash;40 秒，无需安装任何额外优化第三方包）。
+    </p>
+    <table class="course-table" style="margin-top:10px;">
+      <thead>
+        <tr>
+          <th style="width:24%">参赛算法类别</th>
+          <th style="width:24%">核心寻优机制</th>
+          <th>50 次紧预算 CFD 课堂观察要点</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>FD-GD</code>（传统差分梯度）</td>
+          <td>每步需 <code>1+4=5</code> 次 CFD 测偏导</td>
+          <td>大攻角分离涡脱与网格切割带来局部高频毛刺，微步长差分易测出虚假斜率而早停。</td>
+        </tr>
+        <tr>
+          <td><code>ACO-R / PSO / GA</code>（仿生群体）</td>
+          <td>归档高斯采样 / 双记忆牵引 / 交叉变异</td>
+          <td>无需梯度即可跨越失速陷阱，自发向<strong>中等攻角（<code>α ≈ 8.5°–10°</code>）+ 中后弯薄翼</strong>高升阻比甜点区富集。</td>
+        </tr>
+        <tr>
+          <td><code>GP-BO</code>（高斯过程贝叶斯代理）</td>
+          <td>Matérn 5/2 核预测均值 <code>μ</code> + 盲区 <code>σ</code> + <code>EI</code> 采集</td>
+          <td>每算一点全局更新毫秒级概率替身，在昂贵小预算（30&ndash;50 次 CFD）下样本效率尤为突出（<code>L=32</code> 复核可达 <code>Cl/Cd &gt; 5.0</code>）。</td>
         </tr>
       </tbody>
     </table>
